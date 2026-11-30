@@ -33,7 +33,7 @@ For a local build, open this folder in Android Studio and sync Gradle. `gradle a
 
 - Adaptive launcher icon: a vector foreground (fridge, leaf and spark) on a fresh green background, plus a monochrome layer for themed icons. The manifest points `android:icon` and `android:roundIcon` at `@mipmap/ic_launcher`.
 - 512×512 Play Store icon: `docs/store/play-store-icon-512.png`.
-- Privacy policy, in English and French: `docs/privacy-policy.md`, and the GitHub Pages page `docs/index.html`. The Pages site is published from the `gh-pages` branch (`docs/index.html` plus the test APK download). The in-app notice opens `https://pierreospro.github.io/fridgemind/`.
+- Privacy policy, in English and French: `docs/privacy-policy.md`, and the HTML page `docs/privacy.html`. The Pages site is published from the `gh-pages` branch: landing page with the test APK at the root, this policy at `privacy.html`. The in-app notice opens `https://pierreospro.github.io/fridgemind/privacy.html`.
 - The contact email in the policy is a **TODO** placeholder. Replace it before the Play submission.
 - `android:allowBackup` is `false`. The on-device inventory and shopping list are not copied into Android cloud backup.
 

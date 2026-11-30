@@ -2,7 +2,7 @@
 
 Last updated / Dernière mise à jour: 23 November 2026 / 23 novembre 2026
 
-The public page for the Play listing and the in-app link is the HTML version of this policy: [https://pierreospro.github.io/fridgemind/](https://pierreospro.github.io/fridgemind/). That URL serves `docs/index.html` once GitHub Pages is enabled from the `/docs` folder on the default branch. This file is the same policy in Markdown.
+The public page for the Play listing and the in-app link is the HTML version of this policy: [https://pierreospro.github.io/fridgemind/privacy.html](https://pierreospro.github.io/fridgemind/privacy.html). The Pages site is published from the `gh-pages` branch: a landing page with the test APK download at the root, this policy at `privacy.html`. This file is the same policy in Markdown.
 
 ---
 
