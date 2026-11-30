@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <group android:rotation="-25.0" android:pivotX="16.0" android:pivotY="30.0">
+        <path
+            android:fillColor="#E6C48A"
+            android:pathData="M16.00,22.00 C21.00,26.80 21.00,33.20 16.00,38.00 C11.00,33.20 11.00,26.80 16.00,22.00 Z" />
+    </group>
+    <group android:rotation="-25.0" android:pivotX="16.0" android:pivotY="30.0">
+        <path
+            android:fillColor="#A9743A"
+            android:pathData="M15.90,25.00 H16.10 A0.40,0.40 0 0 1 16.50,25.40 V34.60 A0.40,0.40 0 0 1 16.10,35.00 H15.90 A0.40,0.40 0 0 1 15.50,34.60 V25.40 A0.40,0.40 0 0 1 15.90,25.00 Z" />
+    </group>
+    <group android:rotation="10.0" android:pivotX="26.0" android:pivotY="28.0">
+        <path
+            android:fillColor="#E6C48A"
+            android:pathData="M26.00,20.00 C31.00,24.80 31.00,31.20 26.00,36.00 C21.00,31.20 21.00,24.80 26.00,20.00 Z" />
+    </group>
+    <group android:rotation="10.0" android:pivotX="26.0" android:pivotY="28.0">
+        <path
+            android:fillColor="#A9743A"
+            android:pathData="M25.90,23.00 H26.10 A0.40,0.40 0 0 1 26.50,23.40 V32.60 A0.40,0.40 0 0 1 26.10,33.00 H25.90 A0.40,0.40 0 0 1 25.50,32.60 V23.40 A0.40,0.40 0 0 1 25.90,23.00 Z" />
+    </group>
+    <group android:rotation="-15.0" android:pivotX="32.0" android:pivotY="16.0">
+        <path
+            android:fillColor="#E6C48A"
+            android:pathData="M32.00,8.00 C37.00,12.80 37.00,19.20 32.00,24.00 C27.00,19.20 27.00,12.80 32.00,8.00 Z" />
+    </group>
+    <group android:rotation="-15.0" android:pivotX="32.0" android:pivotY="16.0">
+        <path
+            android:fillColor="#A9743A"
+            android:pathData="M31.90,11.00 H32.10 A0.40,0.40 0 0 1 32.50,11.40 V20.60 A0.40,0.40 0 0 1 32.10,21.00 H31.90 A0.40,0.40 0 0 1 31.50,20.60 V11.40 A0.40,0.40 0 0 1 31.90,11.00 Z" />
+    </group>
+</vector>

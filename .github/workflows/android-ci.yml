@@ -1,0 +1,225 @@
+name: Android CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# github.run_number increases on every run of this workflow, including
+# pull requests. Play requires a strictly increasing versionCode.
+env:
+  VERSION_CODE: ${{ github.run_number }}
+
+jobs:
+  api:
+    name: API handler tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run API handler tests
+        run: npm ci && npm test
+
+  build:
+    name: Build and unit test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Test the scan route without calling a model
+        run: node --test api/scan.test.js
+
+      - name: Build debug APK and run unit tests
+        env:
+          FRIDGEMIND_APP_TOKEN: ${{ secrets.FRIDGEMIND_APP_TOKEN }}
+          FRIDGEMIND_TESTER_TOKEN: ${{ secrets.FRIDGEMIND_TESTER_TOKEN }}
+        run: gradle --no-daemon assembleDebug testDebugUnitTest
+
+      - name: Smoke-test FridgeMind backend configuration
+        if: github.event_name != 'pull_request'
+        env:
+          FRIDGEMIND_APP_TOKEN: ${{ secrets.FRIDGEMIND_APP_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          const base = "https://fridgemind-api.34-155-135-153.sslip.io";
+          const token = process.env.FRIDGEMIND_APP_TOKEN || "";
+          const headers = { "Content-Type": "application/json" };
+          if (token) headers["X-FridgeMind-Token"] = token;
+          const health = await fetch(`${base}/health`);
+          if (!health.ok) throw new Error(`Backend health check failed: HTTP ${health.status}`);
+          const healthBody = await health.json();
+          if (healthBody.status !== "ok") throw new Error("Unexpected backend health response");
+
+          // Recipes verifies a chat provider is configured without making an AI request.
+          const recipes = await fetch(`${base}/api/recipes`, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({})
+          });
+          const recipeBody = await recipes.json().catch(() => ({}));
+          if (recipes.status === 503) throw new Error(`/api/recipes: AI provider is not configured: ${recipeBody.error || "HTTP 503"}`);
+          if (recipes.status !== 400) throw new Error(`/api/recipes: expected validation HTTP 400 without an AI request, got HTTP ${recipes.status}: ${recipeBody.error || "unknown response"}`);
+          console.log("/api/recipes: backend reachable, key configured, and validation returned HTTP 400 as expected");
+
+          // Image generation is independently optional until an image model is selected.
+          const image = await fetch(`${base}/api/product-image`, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({})
+          });
+          const imageBody = await image.json().catch(() => ({}));
+          const scan = await fetch(`${base}/api/scan`, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({})
+          });
+          const scanBody = await scan.json().catch(() => ({}));
+          if (scan.status !== 400) throw new Error(`/api/scan: expected validation HTTP 400 without an image, got HTTP ${scan.status}: ${scanBody.error || "unknown response"}`);
+          console.log("/api/scan: endpoint validation returned HTTP 400 as expected");
+
+          if (image.status === 400) {
+            console.log("/api/product-image: endpoint validation returned HTTP 400 as expected");
+          } else if (image.status === 503 && /OPENROUTER_IMAGE_MODEL|image generation is not configured|food icon generation is not configured/i.test(imageBody.error || "")) {
+            console.log("/api/product-image: endpoint is healthy; image model is not configured yet (optional)");
+          } else if (image.status === 503) {
+            throw new Error(`/api/product-image: shared OpenRouter key is not configured: ${imageBody.error || "HTTP 503"}`);
+          } else {
+            throw new Error(`/api/product-image: expected validation HTTP 400 or explicit missing-image-model HTTP 503, got HTTP ${image.status}: ${imageBody.error || "unknown response"}`);
+          }
+          NODE
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: fridgemind-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  # Signed Play bundle. Missing upload-key secrets skip signing instead of
+  # failing the workflow (forks and first-time setup). A partial set of
+  # secrets is a misconfiguration and still fails the job.
+  release:
+    name: Build signed release bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Decode upload keystore
+        id: signing
+        env:
+          FRIDGEMIND_UPLOAD_KEYSTORE_BASE64: ${{ secrets.FRIDGEMIND_UPLOAD_KEYSTORE_BASE64 }}
+          FRIDGEMIND_KEYSTORE_PASSWORD: ${{ secrets.FRIDGEMIND_KEYSTORE_PASSWORD }}
+          FRIDGEMIND_KEY_ALIAS: ${{ secrets.FRIDGEMIND_KEY_ALIAS }}
+          FRIDGEMIND_KEY_PASSWORD: ${{ secrets.FRIDGEMIND_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${FRIDGEMIND_UPLOAD_KEYSTORE_BASE64}" ] && [ -z "${FRIDGEMIND_KEYSTORE_PASSWORD}" ] && [ -z "${FRIDGEMIND_KEY_ALIAS}" ] && [ -z "${FRIDGEMIND_KEY_PASSWORD}" ]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "Upload keystore secrets are not configured. Skipping signed release bundle."
+            exit 0
+          fi
+          missing=0
+          for name in FRIDGEMIND_UPLOAD_KEYSTORE_BASE64 FRIDGEMIND_KEYSTORE_PASSWORD FRIDGEMIND_KEY_ALIAS FRIDGEMIND_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "Missing GitHub secret: ${name}" >&2
+              missing=1
+            fi
+          done
+          if [ "${missing}" -ne 0 ]; then
+            echo "Refusing to sign: set every upload-key secret, or none of them." >&2
+            exit 1
+          fi
+          keystore_path="${RUNNER_TEMP}/fridgemind-upload.jks"
+          printf '%s' "${FRIDGEMIND_UPLOAD_KEYSTORE_BASE64}" | tr -d '[:space:]' | base64 -d > "${keystore_path}"
+          chmod 600 "${keystore_path}"
+          if [ ! -s "${keystore_path}" ]; then
+            echo "Decoded upload keystore is empty." >&2
+            exit 1
+          fi
+          echo "available=true" >> "$GITHUB_OUTPUT"
+          echo "keystore_path=${keystore_path}" >> "$GITHUB_OUTPUT"
+
+      - name: Build minified release without signing
+        if: steps.signing.outputs.available != 'true'
+        env:
+          FRIDGEMIND_APP_TOKEN: ${{ secrets.FRIDGEMIND_APP_TOKEN }}
+        run: gradle --no-daemon assembleRelease
+
+      - name: Build signed release bundle
+        if: steps.signing.outputs.available == 'true'
+        env:
+          FRIDGEMIND_APP_TOKEN: ${{ secrets.FRIDGEMIND_APP_TOKEN }}
+          FRIDGEMIND_KEYSTORE_PATH: ${{ steps.signing.outputs.keystore_path }}
+          FRIDGEMIND_KEYSTORE_PASSWORD: ${{ secrets.FRIDGEMIND_KEYSTORE_PASSWORD }}
+          FRIDGEMIND_KEY_ALIAS: ${{ secrets.FRIDGEMIND_KEY_ALIAS }}
+          FRIDGEMIND_KEY_PASSWORD: ${{ secrets.FRIDGEMIND_KEY_PASSWORD }}
+        run: gradle --no-daemon bundleRelease
+
+      - name: Upload signed App Bundle
+        if: steps.signing.outputs.available == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fridgemind-release-aab
+          path: |
+            app/build/outputs/bundle/release/*.aab
+            app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
+          retention-days: 14

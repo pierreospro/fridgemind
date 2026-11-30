@@ -1,0 +1,8 @@
+{
+  "version": 2,
+  "functions": {
+    "api/recipes.js": { "maxDuration": 60 },
+    "api/product-image.js": { "maxDuration": 60 },
+    "api/scan.js": { "maxDuration": 60 }
+  }
+}

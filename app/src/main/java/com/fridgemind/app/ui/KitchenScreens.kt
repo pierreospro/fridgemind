@@ -1,0 +1,345 @@
+package com.fridgemind.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AddShoppingCart
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.CheckCircleOutline
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.fridgemind.app.catalog.GroceryCatalog
+import com.fridgemind.app.catalog.FoodCategory
+import com.fridgemind.app.catalog.StorageLocation
+import com.fridgemind.app.data.FoodItem
+import com.fridgemind.app.data.ShoppingItem
+import com.fridgemind.app.expiryLabel
+import com.fridgemind.app.isExpiringSoon
+import com.fridgemind.app.isOutOfStock
+import com.fridgemind.app.localizedName
+import com.fridgemind.app.matchesInventorySearch
+import com.fridgemind.app.ui.theme.Ink
+import com.fridgemind.app.ui.theme.MutedGreen
+import com.fridgemind.app.ui.theme.PaleSage
+import com.fridgemind.app.ui.theme.SageGreen
+import com.fridgemind.app.ui.theme.SoftGold
+import java.time.LocalDate
+
+private val Clay = Color(0xFF9A4E36)
+
+@Composable
+internal fun HomeScreen(
+    foodItems: List<FoodItem>,
+    copy: Copy,
+    onAdd: () -> Unit,
+    onViewInventory: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val today = LocalDate.now()
+    val useSoon = foodItems.filter { isExpiringSoon(it, today) }
+    LazyColumn(
+        modifier = modifier.fillMaxSize().padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp),
+    ) {
+        item { Spacer(Modifier.height(4.dp)) }
+        item {
+            Card(shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = SageGreen), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(22.dp)) {
+                    Text(copy.yourKitchen, color = Color(0xFFDCE8D8), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
+                    Spacer(Modifier.height(12.dp))
+                    Text(copy.hero, color = Color.White, fontSize = 27.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(10.dp))
+                    Text(copy.heroBody, color = Color(0xFFEAF0E7), fontSize = 14.sp, lineHeight = 20.sp)
+                    Spacer(Modifier.height(18.dp))
+                    Button(onClick = onAdd, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = SageGreen), shape = RoundedCornerShape(14.dp)) {
+                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(copy.addFood, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                SummaryCard(copy.inKitchen, copy.items(foodItems.size), if (foodItems.isEmpty()) copy.startFridge else copy.across, PaleSage, Modifier.weight(1f))
+                SummaryCard(copy.useSoon, copy.items(useSoon.size), if (useSoon.isEmpty()) copy.nothingUrgent else copy.checkDates, SoftGold, Modifier.weight(1f))
+            }
+        }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.weight(1f)) {
+                    Text(copy.useSoonTitle, color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(copy.useSoonHint, color = MutedGreen, fontSize = 12.sp)
+                }
+                TextButton(onClick = onViewInventory) { Text(copy.viewAll, color = SageGreen, fontWeight = FontWeight.SemiBold) }
+            }
+        }
+        if (useSoon.isEmpty()) {
+            item {
+                EmptyState(
+                    emoji = "🥬",
+                    title = if (foodItems.isEmpty()) copy.emptyInventoryTitle else copy.nothingUrgent,
+                    description = if (foodItems.isEmpty()) copy.emptyInventoryBody else copy.checkDates,
+                )
+            }
+        } else {
+            items(useSoon.take(4), key = { it.id }) { food -> FoodItemCard(food, copy) }
+        }
+        item { Text(copy.habit, color = MutedGreen, fontSize = 12.sp) }
+    }
+}
+
+@Composable
+internal fun InventoryScreen(
+    items: List<FoodItem>,
+    copy: Copy,
+    onAdd: () -> Unit,
+    onDelete: (FoodItem) -> Unit,
+    onEdit: (FoodItem) -> Unit,
+    onConsume: (FoodItem) -> Unit,
+    onAddToShopping: (FoodItem) -> Unit,
+    onScan: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var searchQuery by remember { mutableStateOf("") }
+    val visibleItems = items.filter { matchesInventorySearch(it, searchQuery) }
+    Column(modifier = modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        Spacer(Modifier.height(18.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.weight(1f)) {
+                Text(copy.inventoryTitle, color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                Text(copy.savedCount(items.size), color = MutedGreen, fontSize = 13.sp)
+            }
+            IconButton(onClick = onScan) {
+                Icon(Icons.Default.CameraAlt, contentDescription = copy.scanFood, tint = SageGreen)
+            }
+            Button(onClick = onAdd, colors = ButtonDefaults.buttonColors(containerColor = SageGreen), shape = RoundedCornerShape(14.dp)) {
+                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(5.dp))
+                Text(copy.add)
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        OutlinedTextField(value = searchQuery, onValueChange = { searchQuery = it }, label = { Text(copy.searchInventory) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(12.dp))
+        if (items.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                EmptyState("🥑", copy.emptyInventoryTitle, copy.emptyInventoryBody, Modifier.fillMaxWidth())
+            }
+        } else if (visibleItems.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                EmptyState("🔎", copy.noMatchTitle, copy.noMatchBody, Modifier.fillMaxWidth())
+            }
+        } else {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp),
+            ) {
+                items(visibleItems, key = { it.id }) { food ->
+                    FoodItemCard(
+                        food,
+                        copy,
+                        onDelete = { onDelete(food) },
+                        onEdit = { onEdit(food) },
+                        onConsume = { onConsume(food) },
+                        onAddToShopping = { onAddToShopping(food) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun FoodItemCard(
+    item: FoodItem,
+    copy: Copy,
+    onDelete: (() -> Unit)? = null,
+    onEdit: (() -> Unit)? = null,
+    onConsume: (() -> Unit)? = null,
+    onAddToShopping: (() -> Unit)? = null,
+) {
+    val french = copy.french
+    val product = GroceryCatalog.find(item.catalogProductId, item.name)
+    val label = item.localizedName(french)
+    val outOfStock = isOutOfStock(item.quantity)
+    val expiry = expiryLabel(item.expiryDate, item.isConsumed, french)
+    val urgent = !item.isConsumed && (expiry.startsWith("Expired") || expiry.startsWith("Périmé") || expiry == "Use today" || expiry == "Aujourd'hui")
+    Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(start = 15.dp, top = 14.dp, bottom = 14.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(PaleSage), contentAlignment = Alignment.Center) {
+                ProductGlyph(product, item.name, item.category, Modifier.fillMaxSize())
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(label + if (item.isConsumed) if (french) " · Utilisé" else " · Used" else "", color = if (item.isConsumed) MutedGreen else Ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                Text(
+                    buildString {
+                        append(if (outOfStock) copy.outOfStock else "${item.quantity} ${item.unit}")
+                        append(" · ")
+                        append(StorageLocation.label(item.location, french))
+                        append(" · ")
+                        append(FoodCategory.label(item.category, french))
+                    },
+                    color = if (outOfStock) Clay else MutedGreen,
+                    fontSize = 12.sp,
+                    fontWeight = if (outOfStock) FontWeight.Bold else FontWeight.Normal,
+                )
+                Text(expiry, color = if (urgent) Clay else SageGreen, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            }
+            if (onAddToShopping != null) {
+                IconButton(onClick = onAddToShopping) {
+                    Icon(Icons.Default.AddShoppingCart, contentDescription = copy.addToShopping, tint = SageGreen)
+                }
+            }
+            if (onEdit != null) IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, contentDescription = copy.editFood, tint = SageGreen) }
+            if (onConsume != null) {
+                IconButton(onClick = onConsume) {
+                    Icon(Icons.Default.CheckCircleOutline, contentDescription = if (item.isConsumed) copy.markNotUsed else copy.markUsed, tint = if (item.isConsumed) MutedGreen else SageGreen)
+                }
+            }
+            if (onDelete != null) IconButton(onClick = onDelete) { Icon(Icons.Default.DeleteOutline, contentDescription = copy.delete, tint = MutedGreen) }
+        }
+    }
+}
+
+@Composable
+internal fun ShoppingScreen(
+    items: List<ShoppingItem>,
+    copy: Copy,
+    onAdd: (String) -> Unit,
+    onToggle: (ShoppingItem) -> Unit,
+    onDelete: (ShoppingItem) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var newItemName by remember { mutableStateOf("") }
+    val remaining = items.count { !it.isChecked }
+    val french = copy.french
+    Column(modifier = modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        Spacer(Modifier.height(18.dp))
+        Text(copy.shoppingTitle, color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(4.dp))
+        Text(if (items.isEmpty()) copy.shoppingEmptyHint else copy.remaining(remaining), color = MutedGreen, fontSize = 13.sp)
+        Spacer(Modifier.height(18.dp))
+        Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(value = newItemName, onValueChange = { newItemName = it }, label = { Text(copy.addItem) }, singleLine = true, modifier = Modifier.weight(1f))
+                Spacer(Modifier.width(8.dp))
+                Button(
+                    onClick = {
+                        val clean = newItemName.trim()
+                        if (clean.isNotEmpty()) {
+                            onAdd(clean)
+                            newItemName = ""
+                        }
+                    },
+                    enabled = newItemName.isNotBlank(),
+                    colors = ButtonDefaults.buttonColors(containerColor = SageGreen),
+                    shape = RoundedCornerShape(14.dp),
+                ) { Icon(Icons.Default.Add, contentDescription = copy.add) }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        if (items.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                EmptyState("🛒", copy.listReady, copy.listReadyBody, Modifier.fillMaxWidth())
+            }
+        } else {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp),
+            ) {
+                items(items, key = { it.id }) { item ->
+                    val product = GroceryCatalog.find(item.catalogProductId, item.name)
+                    Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = item.isChecked, onCheckedChange = { onToggle(item) })
+                            Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(PaleSage), contentAlignment = Alignment.Center) {
+                                ProductGlyph(product, item.name, product?.category ?: FoodCategory.OTHER, Modifier.fillMaxSize())
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                item.localizedName(french),
+                                color = if (item.isChecked) MutedGreen else Ink,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Medium,
+                                textDecoration = if (item.isChecked) TextDecoration.LineThrough else TextDecoration.None,
+                                modifier = Modifier.weight(1f),
+                            )
+                            IconButton(onClick = { onDelete(item) }) {
+                                Icon(Icons.Default.DeleteOutline, contentDescription = copy.delete, tint = MutedGreen)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun EmptyState(emoji: String, title: String, description: String, modifier: Modifier = Modifier) {
+    Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color.White), modifier = modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(64.dp).clip(CircleShape).background(PaleSage), contentAlignment = Alignment.Center) { Text(emoji, fontSize = 30.sp) }
+            Spacer(Modifier.height(12.dp))
+            Text(title, color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Spacer(Modifier.height(6.dp))
+            Text(description, color = MutedGreen, fontSize = 13.sp, lineHeight = 19.sp)
+        }
+    }
+}
+
+@Composable
+private fun SummaryCard(eyebrow: String, value: String, description: String, tint: Color, modifier: Modifier = Modifier) {
+    Card(modifier = modifier, shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = tint)) {
+        Column(Modifier.padding(16.dp)) {
+            Text(eyebrow, color = MutedGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp)
+            Spacer(Modifier.height(12.dp))
+            Text(value, color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(5.dp))
+            Text(description, color = MutedGreen, fontSize = 11.sp, lineHeight = 15.sp)
+        }
+    }
+}

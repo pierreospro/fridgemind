@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#F6F1E4"
+        android:pathData="M16.00,22.00 L20.00,16.00 L30.00,16.00 L34.00,22.00 L36.00,42.00 L14.00,42.00 Z" />
+    <path
+        android:fillColor="#E6D8B8"
+        android:pathData="M20.00,16.00 L24.00,12.00 L28.00,16.00 Z" />
+    <path
+        android:fillColor="#C4A574"
+        android:pathData="M22.00,20.00 H28.00 A1.00,1.00 0 0 1 29.00,21.00 V21.00 A1.00,1.00 0 0 1 28.00,22.00 H22.00 A1.00,1.00 0 0 1 21.00,21.00 V21.00 A1.00,1.00 0 0 1 22.00,20.00 Z" />
+    <path
+        android:fillColor="#8D6E63"
+        android:pathData="M23.80,18.00 H24.20 A0.60,0.60 0 0 1 24.80,18.60 V33.40 A0.60,0.60 0 0 1 24.20,34.00 H23.80 A0.60,0.60 0 0 1 23.20,33.40 V18.60 A0.60,0.60 0 0 1 23.80,18.00 Z" />
+    <path
+        android:fillColor="#F2C14E"
+        android:pathData="M15.60,14.00 C15.60,11.79 16.67,10.00 18.00,10.00 C19.33,10.00 20.40,11.79 20.40,14.00 C20.40,16.21 19.33,18.00 18.00,18.00 C16.67,18.00 15.60,16.21 15.60,14.00 Z" />
+    <path
+        android:fillColor="#F2C14E"
+        android:pathData="M21.40,10.00 C21.40,7.57 22.56,5.60 24.00,5.60 C25.44,5.60 26.60,7.57 26.60,10.00 C26.60,12.43 25.44,14.40 24.00,14.40 C22.56,14.40 21.40,12.43 21.40,10.00 Z" />
+    <path
+        android:fillColor="#F2C14E"
+        android:pathData="M27.60,14.00 C27.60,11.79 28.67,10.00 30.00,10.00 C31.33,10.00 32.40,11.79 32.40,14.00 C32.40,16.21 31.33,18.00 30.00,18.00 C28.67,18.00 27.60,16.21 27.60,14.00 Z" />
+    <path
+        android:fillColor="#C48A3A"
+        android:pathData="M22.60,16.00 C22.60,14.90 23.23,14.00 24.00,14.00 C24.77,14.00 25.40,14.90 25.40,16.00 C25.40,17.10 24.77,18.00 24.00,18.00 C23.23,18.00 22.60,17.10 22.60,16.00 Z" />
+    <path
+        android:fillColor="#7CB342"
+        android:pathData="M16.00,17.00 C19.50,18.80 19.50,21.20 16.00,23.00 C12.50,21.20 12.50,18.80 16.00,17.00 Z" />
+    <path
+        android:fillColor="#7CB342"
+        android:pathData="M32.00,17.00 C35.50,18.80 35.50,21.20 32.00,23.00 C28.50,21.20 28.50,18.80 32.00,17.00 Z" />
+</vector>
