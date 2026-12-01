@@ -10,8 +10,10 @@ FridgeMind is a native Android app to help people track food at home, reduce was
 - Hosted AI recipes through a backend proxy; never ship provider API keys in the APK
 - Free at launch; premium capabilities may be introduced later
 
-## Current milestone
-**Phase 2 — project setup.** The starter dashboard and navigation are in place. Inventory, persistence, expiry logic, shopping list, recipe service, notifications and release hardening are planned next. Sample dashboard values are not yet connected to persistent data.
+## Current status (0.4.0)
+The app is feature-complete for the MVP: persistent inventory with expiry tracking (Room, migrations tested to schema v7), shopping list with dedup and clear-checked, receipt and product photo scanning (user reviews every suggestion before it lands), AI recipe generation with favorites, daily expiry reminder notifications via WorkManager, and bilingual English/French copy. A debug APK is published on the Pages site; CI runs unit tests, API tests, debug and release builds on every push.
+
+The AI features need the API below to be running and configured. Without it, the app shows a clear error on the Recipes and Scan tabs; inventory, shopping list and favorites keep working fully offline.
 
 ## Technology
 - Kotlin
@@ -20,9 +22,9 @@ FridgeMind is a native Android app to help people track food at home, reduce was
 - Kotlin 2.2.20
 - JDK 17
 - minSdk 26, compile/target SDK 36
-- Planned local persistence: Room
-- Planned asynchronous work: WorkManager
-- Planned navigation: Navigation Compose
+- Room for local persistence (schema v7, hand-written migrations with SQL tests)
+- WorkManager for the daily expiry reminder
+- Manual tab navigation (no NavHost yet)
 
 ## Build
 The GitHub Actions workflow runs a debug APK build and unit tests on pushes and pull requests. A second job builds a signed release Android App Bundle when the upload keystore secrets are configured, and skips signing without failing CI when they are absent. Release builds use R8 and resource shrinking. See [RELEASE.md](RELEASE.md) for the upload keystore, GitHub secrets, and Play App Signing.
@@ -53,10 +55,21 @@ The Sentry Gradle plugin is not applied. Uploading ProGuard mapping files would 
 
 Firebase Crashlytics is an alternative. It needs a Firebase project and a `google-services.json` on the build machine. Do not commit that file if you treat the Firebase config as private, and it is a heavier setup than a DSN injected at build time. This project uses Sentry so the app still compiles and runs with crash reporting off when no DSN is present.
 
+## AI stack and the check script
+`FREELLMAPI_BASE_URL` is **not** a hosted API: FreeLLMAPI (github.com/tashfeenahmed/freellmapi) is an open-source, self-hosted router. One container exposes a single OpenAI-compatible endpoint and fails over between the free provider keys (Gemini, Groq, ...) you add in its dashboard. The FridgeMind API talks to that endpoint; the phone only ever talks to the FridgeMind API.
+
+Minimal setup on the machine that runs the API:
+
+1. Start the router: `curl -fsSL https://freellmapi.co/install.sh | bash` (needs Docker), open `http://localhost:3001`, add provider keys on the Keys page, copy the unified key.
+2. `cp .env.example .env`, fill `FREELLMAPI_API_KEY` (and `FRIDGEMIND_APP_TOKEN`, shared with the app build).
+3. `npm ci && node server.js`
+4. Verify everything in one pass: `node tools/check-ai-stack.mjs --api http://127.0.0.1:10000` — checks config, the provider (models list, text probe, vision probe), health, recipes and scan end to end.
+
+The Android side reads the API host from `BuildConfig.FRIDGEMIND_AI_BASE_URL`. Move the backend without touching code: build with `-PFRIDGEMIND_AI_BASE_URL=https://new.host` or set `FRIDGEMIND_AI_BASE_URL` in `local.properties` / the environment (same precedence as the app token). Vision scanning uses model `auto`: the router restricts image requests to vision-capable models and answers 422 when none is enabled, which surfaces as a scan error.
+
 ## Important implementation notes
-- The current dashboard is an initial UI shell; controls and non-home tabs are placeholders.
 - Do not treat expiry reminders as food-safety guarantees. The first recipe request says this in the app, and the privacy policy repeats it.
-- Inventory photos are decoded down to a 256px longest edge so a large generated image is not kept at full size in the list.
+- Scanned items land without an expiry date (receipts rarely carry one); set it in the edit sheet to bring them into the expiry warnings.
 - AI recipe responses must be validated and handled gracefully when the network is unavailable.
 - Keep secrets in server-side environment variables, not Android resources, source code or GitHub commits.
 

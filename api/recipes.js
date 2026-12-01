@@ -29,7 +29,9 @@ export default async function handler(req, res) {
 
   // Free model routing can occasionally return an empty or malformed completion.
   // Retry once with a simpler JSON instruction and without response_format, which
-  // some routed models handle more reliably.
+  // some routed models handle more reliably. The retry also covers hard errors on
+  // attempt one: several routed free models reject response_format outright (400),
+  // and only the second attempt can succeed because it drops that field.
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const requestBody = {
@@ -55,7 +57,7 @@ export default async function handler(req, res) {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         console.error("Recipe provider request failed", provider.id, response.status, data.error?.code || data.error?.message || "unknown");
-        if (attempt === 0 && (response.status === 429 || response.status >= 500)) continue;
+        if (attempt === 0) continue;
         return res.status(502).json({ error: "Recipe generation failed. The AI provider may be busy or the account may have reached its limit. Please try again shortly." });
       }
 

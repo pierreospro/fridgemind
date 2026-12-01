@@ -275,6 +275,46 @@ describe("POST /api/recipes provider selection", () => {
     assert.match(second.messages[1].content, /compact JSON only/);
     assert.deepEqual(timeouts, [90000, 90000]);
   });
+
+  it("retries when the routed model rejects response_format with a 400", async (t) => {
+    process.env.FREELLMAPI_BASE_URL = "https://llm.example/v1";
+    process.env.FREELLMAPI_API_KEY = "freellm-key";
+    process.env.FREELLMAPI_RECIPE_MODEL = "strict-model";
+    const { calls } = installFetch(t, (attempt) => {
+      if (attempt === 1) {
+        return new Response(JSON.stringify({ error: { code: "unsupported_parameter", message: "response_format not supported" } }), {
+          status: 400,
+          headers: { "Content-Type": "application/json" }
+        });
+      }
+      return completion(recipeJson);
+    });
+
+    const res = await call(recipesHandler, recipeRequest());
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(calls.length, 2);
+    const first = JSON.parse(calls[0].init.body);
+    const second = JSON.parse(calls[1].init.body);
+    assert.deepEqual(first.response_format, { type: "json_object" });
+    assert.equal(second.response_format, undefined);
+  });
+
+  it("gives up with 502 after both attempts fail", async (t) => {
+    process.env.FREELLMAPI_BASE_URL = "https://llm.example/v1";
+    process.env.FREELLMAPI_API_KEY = "freellm-key";
+    process.env.FREELLMAPI_RECIPE_MODEL = "broken-model";
+    const { calls } = installFetch(t, () => new Response(JSON.stringify({ error: { message: "down" } }), {
+      status: 400,
+      headers: { "Content-Type": "application/json" }
+    }));
+
+    const res = await call(recipesHandler, recipeRequest());
+
+    assert.equal(res.statusCode, 502);
+    assert.equal(calls.length, 2);
+    assert.equal(typeof res.payload.error, "string");
+  });
 });
 
 describe("POST /api/scan provider selection", () => {
