@@ -63,6 +63,9 @@ export default async function handler(req, res) {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       console.error("Scan provider failed", response.status, data?.error?.message || "unknown");
+      if (response.status === 429) {
+        return res.status(429).json({ error: "The photo service is busy right now. Please wait a moment and try again.", code: "rate_limited" });
+      }
       return res.status(502).json({ error: "The image AI could not analyze this photo. Please try again." });
     }
     const raw = data?.choices?.[0]?.message?.content;

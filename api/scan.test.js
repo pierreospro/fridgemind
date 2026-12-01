@@ -53,6 +53,27 @@ test("scan route reports a missing key without calling a model", async () => {
   }
 });
 
+test("scan route surfaces provider rate limits as 429, not 502", async () => {
+  const previousGroq = process.env.GROQ_API_KEY;
+  process.env.GROQ_API_KEY = "gsk_test_key";
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({
+    ok: false,
+    status: 429,
+    json: async () => ({ error: { message: "Rate limit reached" } }),
+  });
+  try {
+    const res = mockRes();
+    await handler({ method: "POST", body: { imageBase64: "a".repeat(120), mode: "receipt" }, headers: {} }, res);
+    assert.equal(res.statusCode, 429);
+    assert.equal(res.body.code, "rate_limited");
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousGroq === undefined) delete process.env.GROQ_API_KEY;
+    else process.env.GROQ_API_KEY = previousGroq;
+  }
+});
+
 test("model items are coerced before they reach the app", () => {
   const items = normalizeScanItems([
     { name: "  Lait  demi  ", quantity: 2, unit: null, category: "Fridge", location: "Fridge" },
