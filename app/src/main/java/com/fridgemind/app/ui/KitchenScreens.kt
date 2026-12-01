@@ -28,6 +28,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -54,6 +56,7 @@ import com.fridgemind.app.data.ShoppingItem
 import com.fridgemind.app.expiryLabel
 import com.fridgemind.app.isExpiringSoon
 import com.fridgemind.app.isOutOfStock
+import com.fridgemind.app.isUrgentExpiry
 import com.fridgemind.app.localizedName
 import com.fridgemind.app.matchesInventorySearch
 import com.fridgemind.app.ui.theme.Ink
@@ -75,6 +78,7 @@ internal fun HomeScreen(
 ) {
     val today = LocalDate.now()
     val useSoon = foodItems.filter { isExpiringSoon(it, today) }
+    val inKitchenCount = foodItems.count { !it.isConsumed }
     LazyColumn(
         modifier = modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
@@ -100,7 +104,7 @@ internal fun HomeScreen(
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                SummaryCard(copy.inKitchen, copy.items(foodItems.size), if (foodItems.isEmpty()) copy.startFridge else copy.across, PaleSage, Modifier.weight(1f))
+                SummaryCard(copy.inKitchen, copy.items(inKitchenCount), if (inKitchenCount == 0) copy.startFridge else copy.across, PaleSage, Modifier.weight(1f))
                 SummaryCard(copy.useSoon, copy.items(useSoon.size), if (useSoon.isEmpty()) copy.nothingUrgent else copy.checkDates, SoftGold, Modifier.weight(1f))
             }
         }
@@ -141,13 +145,19 @@ internal fun InventoryScreen(
     modifier: Modifier = Modifier,
 ) {
     var searchQuery by remember { mutableStateOf("") }
-    val visibleItems = items.filter { matchesInventorySearch(it, searchQuery) }
+    var onlyUseSoon by remember { mutableStateOf(false) }
+    var hideUsed by remember { mutableStateOf(false) }
+    val visibleItems = items.filter { item ->
+        matchesInventorySearch(item, searchQuery) &&
+            (!onlyUseSoon || isExpiringSoon(item)) &&
+            (!hideUsed || !item.isConsumed)
+    }
     Column(modifier = modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Spacer(Modifier.height(18.dp))
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.weight(1f)) {
                 Text(copy.inventoryTitle, color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                Text(copy.savedCount(items.size), color = MutedGreen, fontSize = 13.sp)
+                Text(copy.savedCount(items.count { !it.isConsumed }), color = MutedGreen, fontSize = 13.sp)
             }
             IconButton(onClick = onScan) {
                 Icon(Icons.Default.CameraAlt, contentDescription = copy.scanFood, tint = SageGreen)
@@ -160,6 +170,21 @@ internal fun InventoryScreen(
         }
         Spacer(Modifier.height(14.dp))
         OutlinedTextField(value = searchQuery, onValueChange = { searchQuery = it }, label = { Text(copy.searchInventory) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = onlyUseSoon,
+                onClick = { onlyUseSoon = !onlyUseSoon },
+                label = { Text(copy.filterUseSoon) },
+                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = PaleSage, selectedLabelColor = SageGreen),
+            )
+            FilterChip(
+                selected = hideUsed,
+                onClick = { hideUsed = !hideUsed },
+                label = { Text(copy.filterHideUsed) },
+                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = PaleSage, selectedLabelColor = SageGreen),
+            )
+        }
         Spacer(Modifier.height(12.dp))
         if (items.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -204,7 +229,7 @@ internal fun FoodItemCard(
     val label = item.localizedName(french)
     val outOfStock = isOutOfStock(item.quantity)
     val expiry = expiryLabel(item.expiryDate, item.isConsumed, french)
-    val urgent = !item.isConsumed && (expiry.startsWith("Expired") || expiry.startsWith("Périmé") || expiry == "Use today" || expiry == "Aujourd'hui")
+    val urgent = isUrgentExpiry(item)
     Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(start = 15.dp, top = 14.dp, bottom = 14.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(PaleSage), contentAlignment = Alignment.Center) {
@@ -250,10 +275,12 @@ internal fun ShoppingScreen(
     onAdd: (String) -> Unit,
     onToggle: (ShoppingItem) -> Unit,
     onDelete: (ShoppingItem) -> Unit,
+    onClearChecked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var newItemName by remember { mutableStateOf("") }
     val remaining = items.count { !it.isChecked }
+    val checkedCount = items.count { it.isChecked }
     val french = copy.french
     Column(modifier = modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Spacer(Modifier.height(18.dp))
@@ -280,6 +307,14 @@ internal fun ShoppingScreen(
             }
         }
         Spacer(Modifier.height(14.dp))
+        if (checkedCount > 0) {
+            Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+                TextButton(onClick = onClearChecked) {
+                    Text(copy.clearChecked(checkedCount), color = SageGreen, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+        }
         if (items.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 EmptyState("🛒", copy.listReady, copy.listReadyBody, Modifier.fillMaxWidth())

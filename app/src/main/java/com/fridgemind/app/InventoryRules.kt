@@ -36,6 +36,13 @@ internal fun isExpiringSoon(item: FoodItem, today: LocalDate = LocalDate.now()):
     return !expiry.isAfter(today.plusDays(3))
 }
 
+/** True when the item is expired or must be used today. Compares dates, never labels. */
+internal fun isUrgentExpiry(item: FoodItem, today: LocalDate = LocalDate.now()): Boolean {
+    if (item.isConsumed) return false
+    val expiry = item.expiryDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return false
+    return !expiry.isAfter(today)
+}
+
 /** Blank is not a quantity. Zero is allowed. Negative and non-numeric values are rejected. */
 internal fun parseQuantity(raw: String): Double? {
     val trimmed = raw.trim().replace(',', '.')
@@ -88,4 +95,57 @@ internal fun expiryLabel(raw: String?, consumed: Boolean, french: Boolean, today
         days == 1L -> if (french) "Demain" else "Use tomorrow"
         else -> if (french) "Avant le $stamp" else "Use by $stamp"
     }
+}
+
+/** Sums two quantity strings. Returns null when either side is not a plain number. */
+internal fun sumQuantities(left: String, right: String): String? {
+    val a = parseQuantity(left) ?: return null
+    val b = parseQuantity(right) ?: return null
+    val rounded = Math.round((a + b) * 1_000_000) / 1_000_000.0
+    return if (rounded % 1.0 == 0.0) rounded.toLong().toString() else rounded.toString()
+}
+
+private fun sameFood(left: FoodItem, catalogProductId: String?, name: String): Boolean {
+    val wantedId = catalogProductId ?: GroceryCatalog.find(null, name)?.id
+    val itemId = left.catalogProductId ?: GroceryCatalog.find(null, left.name)?.id
+    if (wantedId != null && wantedId == itemId) return true
+    return normalizeProductName(left.name) == normalizeProductName(name)
+}
+
+internal data class ScanMergePlan(
+    val updates: List<FoodItem>,
+    val inserts: List<FoodItem>,
+)
+
+/**
+ * Folds scanned drafts into the current inventory instead of appending rows:
+ * the same product bumps the quantity of the existing row, a used-up row is
+ * restocked, and only genuinely new products become inserts. Duplicates inside
+ * one draft batch accumulate on the same target.
+ */
+internal fun planScanMerge(existing: List<FoodItem>, drafts: List<FoodItem>): ScanMergePlan {
+    val updates = LinkedHashMap<Long, FoodItem>()
+    val inserts = mutableListOf<FoodItem>()
+    for (draft in drafts) {
+        val target = existing.firstOrNull { !it.isConsumed && sameFood(it, draft.catalogProductId, draft.name) }
+            ?: existing.firstOrNull { sameFood(it, draft.catalogProductId, draft.name) }
+        if (target == null) {
+            val pending = inserts.indexOfFirst { sameFood(it, draft.catalogProductId, draft.name) }
+            if (pending >= 0) {
+                val current = inserts[pending]
+                inserts[pending] = current.copy(quantity = sumQuantities(current.quantity, draft.quantity) ?: draft.quantity)
+            } else {
+                inserts += draft
+            }
+            continue
+        }
+        val base = updates[target.id] ?: target
+        val merged = if (base.isConsumed) {
+            base.copy(isConsumed = false, quantity = draft.quantity, expiryDate = null)
+        } else {
+            base.copy(quantity = sumQuantities(base.quantity, draft.quantity) ?: draft.quantity)
+        }
+        updates[target.id] = merged
+    }
+    return ScanMergePlan(updates = updates.values.toList(), inserts = inserts)
 }

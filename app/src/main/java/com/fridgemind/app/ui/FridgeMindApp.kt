@@ -1,6 +1,10 @@
 package com.fridgemind.app.ui
 
+import android.Manifest
 import android.content.Context
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,6 +24,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -41,8 +46,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fridgemind.app.KEY_LEGACY_RECIPE_NOTICE
+import com.fridgemind.app.KEY_NOTIFICATIONS_ASKED
 import com.fridgemind.app.KEY_PRIVACY_ACCEPTED
 import com.fridgemind.app.PREFS_NAME
+import com.fridgemind.app.notifications.ExpiryReminders
 import com.fridgemind.app.recipes.KEY_LEGACY_FAVORITES_IMPORTED
 import com.fridgemind.app.recipes.LEGACY_FAVORITES_PREFS
 import com.fridgemind.app.recipes.favoriteKey
@@ -54,6 +61,8 @@ import com.fridgemind.app.data.FoodItem
 import com.fridgemind.app.data.FridgeDatabase
 import com.fridgemind.app.data.ShoppingItem
 import com.fridgemind.app.isAlreadyOnShoppingList
+import com.fridgemind.app.planScanMerge
+import androidx.room.withTransaction
 import com.fridgemind.app.isOutOfStock
 import com.fridgemind.app.isPrivacyAccepted
 import com.fridgemind.app.localizedName
@@ -88,6 +97,7 @@ internal fun FridgeMindRoot() {
 @Composable
 private fun FridgeMindApp(copy: Copy) {
     val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE) }
     val database = remember { FridgeDatabase.getInstance(context) }
     val dao = remember { database.foodItemDao() }
     val shoppingDao = remember { database.shoppingItemDao() }
@@ -109,6 +119,17 @@ private fun FridgeMindApp(copy: Copy) {
     val recipeViewModel: RecipeViewModel = viewModel()
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        !ExpiryReminders.canPostNotifications(context) &&
+        !prefs.getBoolean(KEY_NOTIFICATIONS_ASKED, false)
+    ) {
+        val notificationPermissionLauncher = rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) {
+            prefs.edit().putBoolean(KEY_NOTIFICATIONS_ASKED, true).apply()
+        }
+        LaunchedEffect(Unit) { notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+    }
     var selectedTab by remember { mutableIntStateOf(0) }
     var showAddDialog by remember { mutableStateOf(false) }
     var editingItem by remember { mutableStateOf<FoodItem?>(null) }
@@ -159,7 +180,13 @@ private fun FridgeMindApp(copy: Copy) {
                 items = foodItems,
                 copy = copy,
                 onAdd = { showAddDialog = true },
-                onDelete = { item -> scope.launch { dao.delete(item) } },
+                onDelete = { item ->
+                    scope.launch {
+                        dao.delete(item)
+                        val result = snackbar.showSnackbar(copy.deletedItem, actionLabel = copy.undo, withDismissAction = true)
+                        if (result == SnackbarResult.ActionPerformed) dao.insert(item.copy(id = 0))
+                    }
+                },
                 onEdit = { editingItem = it },
                 onConsume = { item -> scope.launch { dao.update(item.copy(isConsumed = !item.isConsumed)) } },
                 onScan = { showScan = true },
@@ -186,11 +213,18 @@ private fun FridgeMindApp(copy: Copy) {
                 items = shoppingItems,
                 copy = copy,
                 onAdd = { name ->
-                    val product = GroceryCatalog.find(null, name)
-                    scope.launch { shoppingDao.insert(ShoppingItem(name = name, catalogProductId = product?.id)) }
+                    scope.launch {
+                        val product = GroceryCatalog.find(null, name)
+                        if (isAlreadyOnShoppingList(shoppingDao.getAllNow(), product?.id, name)) {
+                            snackbar.showSnackbar(copy.alreadyOnList)
+                        } else {
+                            shoppingDao.insert(ShoppingItem(name = name, catalogProductId = product?.id))
+                        }
+                    }
                 },
                 onToggle = { item -> scope.launch { shoppingDao.update(item.copy(isChecked = !item.isChecked)) } },
                 onDelete = { item -> scope.launch { shoppingDao.delete(item) } },
+                onClearChecked = { scope.launch { shoppingDao.clearChecked() } },
                 modifier = contentModifier,
             )
             3 -> RecipesScreen(
@@ -216,8 +250,14 @@ private fun FridgeMindApp(copy: Copy) {
             copy = copy,
             onDismiss = { showScan = false },
             onAddItems = { items ->
-                scope.launch { items.forEach { dao.insert(it) } }
-                showScan = false
+                scope.launch {
+                    val plan = planScanMerge(dao.getAllNow(), items)
+                    database.withTransaction {
+                        plan.updates.forEach { dao.update(it) }
+                        plan.inserts.forEach { dao.insert(it) }
+                    }
+                    showScan = false
+                }
             },
         )
     }

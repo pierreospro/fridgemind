@@ -12,6 +12,12 @@ interface ShoppingItemDao {
     @Query("SELECT * FROM shopping_items ORDER BY isChecked ASC, addedAt DESC")
     fun observeAll(): Flow<List<ShoppingItem>>
 
+    @Query("SELECT * FROM shopping_items")
+    suspend fun getAllNow(): List<ShoppingItem>
+
+    @Query("DELETE FROM shopping_items WHERE isChecked = 1")
+    suspend fun clearChecked()
+
     @Insert
     suspend fun insert(item: ShoppingItem)
 
