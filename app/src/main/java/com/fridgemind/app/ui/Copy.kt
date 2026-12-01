@@ -16,6 +16,15 @@ internal class Copy(val french: Boolean) {
     val add = t("Add", "Ajouter")
     val cancel = t("Cancel", "Annuler")
     val delete = t("Delete", "Supprimer")
+    val undo = t("Undo", "Annuler")
+    val deletedItem = t("Removed from inventory", "Retiré de l'inventaire")
+    val filterUseSoon = t("Use soon", "À utiliser")
+    val filterHideUsed = t("Hide used", "Masquer les utilisés")
+    fun clearChecked(count: Int) = if (french) "Effacer les $count cochés" else "Clear $count checked"
+    val networkError = t(
+        "Could not reach the AI service. Check your connection and try again.",
+        "Impossible de joindre le service d'IA. Vérifiez votre connexion et réessayez.",
+    )
     val markUsed = t("Mark as used", "Marquer comme utilisé")
     val markNotUsed = t("Mark as not used", "Marquer comme non utilisé")
     val close = t("Close", "Fermer")
@@ -112,6 +121,8 @@ internal class Copy(val french: Boolean) {
     val keepIn = t("Keep it in", "Ranger dans")
     val bestBefore = t("Best before (YYYY-MM-DD)", "Date limite (AAAA-MM-JJ)")
     val bestBeforeHint = t("Optional", "Facultatif")
+    val pickDate = t("Choose a date", "Choisir une date")
+    val ok = t("OK", "OK")
     val foodName = t("Food name", "Nom de l'aliment")
     val nameRequired = t("Please enter a food name.", "Indiquez un nom.")
     val badQuantity = t("Enter a quantity of 0 or more.", "Indiquez une quantité supérieure ou égale à 0.")
@@ -158,7 +169,6 @@ internal class Copy(val french: Boolean) {
     val scanEmpty = t("No food items were found. Try a clearer photo.", "Aucun aliment trouvé. Essayez une photo plus nette.")
     val scanReview = t("Review before adding", "Vérifiez avant d'ajouter")
     val addToInventory = t("Add to inventory", "Ajouter à l'inventaire")
-    val cameraDenied = t("Camera permission is off. You can still choose a photo.", "L'appareil photo est refusé. Vous pouvez quand même choisir une photo.")
     val noCamera = t("No camera app is available on this device.", "Aucune application appareil photo n'est disponible.")
     val noPhoto = t("No photo was selected.", "Aucune photo n'a été choisie.")
     val photoUnreadable = t("That photo could not be read. Try another one.", "Cette photo n'a pas pu être lue. Essayez-en une autre.")

@@ -12,7 +12,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 internal class HttpScanApi {
-    suspend fun analyze(mode: String, jpeg: ByteArray): String = withContext(Dispatchers.IO) {
+    suspend fun analyze(
+        mode: String,
+        jpeg: ByteArray,
+        fallback: String = "Could not analyze the photo.",
+        tooLarge: String = "That photo is too large. Try another picture.",
+    ): String = withContext(Dispatchers.IO) {
         val connection = (URL("$FRIDGEMIND_AI_BASE_URL/api/scan").openConnection() as HttpURLConnection)
         try {
             connection.requestMethod = "POST"
@@ -36,8 +41,8 @@ internal class HttpScanApi {
                     friendlyApiError(
                         statusCode = code,
                         responseText = text,
-                        fallback = "Could not analyze the photo.",
-                        tooLarge = "That photo is too large. Try another picture.",
+                        fallback = fallback,
+                        tooLarge = tooLarge,
                     )
                 )
             }

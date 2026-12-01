@@ -1,9 +1,7 @@
 package com.fridgemind.app.ui
 
-import android.Manifest
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -41,7 +39,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.fridgemind.app.catalog.GroceryCatalog
 import com.fridgemind.app.data.FoodItem
@@ -59,6 +56,7 @@ import com.fridgemind.app.ui.theme.SageGreen
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -74,13 +72,19 @@ internal fun ScanInventoryDialog(
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var drafts by remember { mutableStateOf<List<ScannedDraft>>(emptyList()) }
+    var analysisJob by remember { mutableStateOf<Job?>(null) }
     val api = remember { HttpScanApi() }
+
+    fun cancelAnalysis() {
+        analysisJob?.cancel()
+        analysisJob = null
+    }
 
     fun analyze(file: File) {
         loading = true
         error = null
         drafts = emptyList()
-        scope.launch {
+        analysisJob = scope.launch {
             try {
                 val prepared = withContext(Dispatchers.Default) {
                     val bitmap = decodeScanBitmap(file) ?: return@withContext null to false
@@ -95,16 +99,20 @@ internal fun ScanInventoryDialog(
                     error = if (prepared.second) copy.photoTooLarge else copy.photoUnreadable
                     return@launch
                 }
-                val response = api.analyze(mode, jpeg)
+                val response = api.analyze(mode, jpeg, fallback = copy.scanFailed, tooLarge = copy.photoTooLarge)
                 val found = parseScanResponse(response, copy.french)
                 drafts = found
                 if (found.isEmpty()) error = copy.scanEmpty
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                error = failure.message?.takeIf { it.isNotBlank() } ?: copy.scanFailed
+                // IllegalStateException carries a friendly, status-mapped API message;
+                // anything else (connect, DNS, SSL) would leak raw technical text.
+                error = failure.takeIf { it is IllegalStateException }?.message?.takeIf { it.isNotBlank() }
+                    ?: copy.networkError
             } finally {
                 loading = false
+                analysisJob = null
                 file.delete()
             }
         }
@@ -133,12 +141,12 @@ internal fun ScanInventoryDialog(
         val file = copyToScanFile(uri)
         if (file == null) error = copy.photoUnreadable else analyze(file)
     }
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) launchCamera(context, cameraLauncher) else error = copy.cameraDenied
-    }
 
     AlertDialog(
-        onDismissRequest = { if (!loading) onDismiss() },
+        onDismissRequest = {
+            if (loading) cancelAnalysis()
+            onDismiss()
+        },
         title = { Text(copy.scanTitle, color = Ink, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -154,11 +162,12 @@ internal fun ScanInventoryDialog(
                 Button(
                     onClick = {
                         error = null
+                        // ACTION_IMAGE_CAPTURE lets an external camera app take the shot,
+                        // so no CAMERA runtime permission is needed.
                         when {
                             !hasCameraApp(context) -> error = copy.noCamera
-                            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED ->
-                                launchCamera(context, cameraLauncher)
-                            else -> permissionLauncher.launch(Manifest.permission.CAMERA)
+                            !launchCamera(context, cameraLauncher) -> error = copy.scanFailed
+                            else -> Unit
                         }
                     },
                     enabled = !loading,
@@ -220,7 +229,12 @@ internal fun ScanInventoryDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !loading) { Text(copy.close, color = MutedGreen) }
+            TextButton(onClick = {
+                if (loading) cancelAnalysis()
+                onDismiss()
+            }) {
+                Text(if (loading) copy.cancel else copy.close, color = MutedGreen)
+            }
         },
         containerColor = Cream,
     )
@@ -229,11 +243,16 @@ internal fun ScanInventoryDialog(
 private fun hasCameraApp(context: Context): Boolean =
     Intent(MediaStore.ACTION_IMAGE_CAPTURE).resolveActivity(context.packageManager) != null
 
-private fun launchCamera(context: Context, launcher: androidx.activity.result.ActivityResultLauncher<Uri>) {
-    val dir = File(context.cacheDir, "scans").apply { mkdirs() }
-    val file = File(dir, "scan.jpg")
-    if (file.exists()) file.delete()
-    file.createNewFile()
-    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-    launcher.launch(uri)
+private fun launchCamera(context: Context, launcher: androidx.activity.result.ActivityResultLauncher<Uri>): Boolean {
+    return try {
+        val dir = File(context.cacheDir, "scans").apply { mkdirs() }
+        val file = File(dir, "scan.jpg")
+        if (file.exists() && !file.delete()) return false
+        if (!file.createNewFile()) return false
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        launcher.launch(uri)
+        true
+    } catch (failure: Exception) {
+        false
+    }
 }
