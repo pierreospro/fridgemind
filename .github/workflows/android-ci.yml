@@ -72,15 +72,13 @@ jobs:
 
       - name: Smoke-test FridgeMind backend configuration
         if: github.event_name != 'pull_request'
-        # The backend host is offline while hosting moves (November 2026).
-        # Advisory until the API is redeployed; restore a hard failure then.
-        continue-on-error: true
         env:
           FRIDGEMIND_APP_TOKEN: ${{ secrets.FRIDGEMIND_APP_TOKEN }}
         run: |
           node --input-type=module <<'NODE'
-          const base = "https://fridgemind-api.34-155-135-153.sslip.io";
+          const base = "https://fridgemind-tau.vercel.app";
           const token = process.env.FRIDGEMIND_APP_TOKEN || "";
+          if (!token) throw new Error("CI secret FRIDGEMIND_APP_TOKEN is not configured; the backend rejects unauthenticated AI requests.");
           const headers = { "Content-Type": "application/json" };
           if (token) headers["X-FridgeMind-Token"] = token;
           const health = await fetch(`${base}/health`);

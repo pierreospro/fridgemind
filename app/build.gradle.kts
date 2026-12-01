@@ -92,7 +92,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = resolvedVersionCode
-        versionName = "0.4.0"
+        versionName = "0.5.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "SENTRY_DSN", javaStringLiteral(sentryDsn))
         buildConfigField(
@@ -108,7 +108,7 @@ android {
             "FRIDGEMIND_AI_BASE_URL",
             javaStringLiteral(
                 fridgeMindConfig("FRIDGEMIND_AI_BASE_URL")
-                    ?: "https://fridgemind-api.34-155-135-153.sslip.io"
+                    ?: "https://fridgemind-tau.vercel.app"
             )
         )
     }
