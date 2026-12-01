@@ -3,13 +3,20 @@ package com.fridgemind.app.recipes
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.fridgemind.app.ui.usesFrench
 import java.io.File
+import java.util.Locale
 
 internal class RecipeViewModel(app: Application) : AndroidViewModel(app) {
     private val session = RecipeSession(
         store = FileRecipeStore(File(app.filesDir, "recipe_results.json")),
         api = HttpRecipeApi(),
         scope = viewModelScope,
+        networkError = if (usesFrench(Locale.getDefault())) {
+            "Impossible de joindre le service d'IA. Vérifiez votre connexion et réessayez."
+        } else {
+            "Could not reach the AI service. Check your connection and try again."
+        },
     )
 
     val state = session.state

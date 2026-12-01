@@ -14,6 +14,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -29,7 +30,7 @@ class RecipeSessionTest {
         val gate = CompletableDeferred<List<GeneratedRecipe>>()
         val ui = CoroutineScope(SupervisorJob())
         val store = MemoryRecipeStore()
-        val session = RecipeSession(store, RecipeApi { gate.await() }, this)
+        val session = RecipeSession(store, RecipeApi { gate.await() }, this, ioDispatcher = StandardTestDispatcher(testScheduler))
         session.generate(request())
         assertTrue(session.state.value.loading)
         ui.cancel()
@@ -40,7 +41,8 @@ class RecipeSessionTest {
         assertEquals("Soupe de poireau", session.state.value.recipes.single().title)
         assertFalse(session.state.value.configExpanded)
 
-        val restored = RecipeSession(store, RecipeApi { emptyList() }, this)
+        val restored = RecipeSession(store, RecipeApi { emptyList() }, this, ioDispatcher = StandardTestDispatcher(testScheduler))
+        advanceUntilIdle()
         assertEquals("Soupe de poireau", restored.state.value.recipes.single().title)
         assertFalse(restored.state.value.configExpanded)
         assertFalse(restored.state.value.loading)
@@ -49,7 +51,8 @@ class RecipeSessionTest {
     @Test
     fun aFailedGenerationKeepsThePreviousRecipes() = runTest {
         val store = MemoryRecipeStore().apply { write(listOf(recipe("Old"))) }
-        val session = RecipeSession(store, RecipeApi { throw IllegalStateException("Recipe service unavailable.") }, this)
+        val session = RecipeSession(store, RecipeApi { throw IllegalStateException("Recipe service unavailable.") }, this, ioDispatcher = StandardTestDispatcher(testScheduler))
+        advanceUntilIdle()
         assertEquals("Old", session.state.value.recipes.single().title)
         session.generate(request())
         advanceUntilIdle()
@@ -61,7 +64,7 @@ class RecipeSessionTest {
     @Test
     fun anEmptyResponseDoesNotWipeStoredRecipes() = runTest {
         val store = MemoryRecipeStore().apply { write(listOf(recipe("Old"))) }
-        val session = RecipeSession(store, RecipeApi { emptyList() }, this)
+        val session = RecipeSession(store, RecipeApi { emptyList() }, this, ioDispatcher = StandardTestDispatcher(testScheduler))
         session.generate(request())
         advanceUntilIdle()
         assertEquals(RECIPE_ERROR_EMPTY, session.state.value.error)
