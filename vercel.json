@@ -1,4 +1,5 @@
 {
+  "rewrites": [{ "source": "/health", "destination": "/api/health" }],
   "functions": {
     "api/health.js": { "maxDuration": 10 },
     "api/recipes.js": { "maxDuration": 60 },
