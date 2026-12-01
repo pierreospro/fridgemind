@@ -298,6 +298,9 @@ private fun FoodForm(
                 label = { Text(copy.quantity) },
                 supportingText = { Text(copy.quantityHint) },
                 singleLine = true,
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
+                ),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
