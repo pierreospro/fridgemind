@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { afterEach, describe, test } from "node:test";
+import { afterEach, beforeEach, describe, test } from "node:test";
 import { resetRateLimitBuckets } from "../api/guard.js";
 import { createApp } from "../server.js";
 
@@ -37,6 +37,10 @@ function restoreEnv() {
   globalThis.fetch = originalFetch;
   resetRateLimitBuckets();
 }
+
+beforeEach(() => {
+  for (const key of ENV_KEYS) delete process.env[key];
+});
 
 afterEach(restoreEnv);
 

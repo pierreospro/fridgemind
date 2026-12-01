@@ -221,7 +221,7 @@ describe("POST /api/recipes provider selection", () => {
     assertChatCall(calls[0], {
       url: "https://api.groq.com/openai/v1/chat/completions",
       apiKey: "groq-key",
-      model: "llama-3.3-70b-versatile"
+      model: "qwen/qwen3.8-27b"
     });
   });
 

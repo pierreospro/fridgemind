@@ -58,7 +58,7 @@ Firebase Crashlytics is an alternative. It needs a Firebase project and a `googl
 ## AI stack and the check script
 Provider priority in the API: **Groq** (when `GROQ_API_KEY` is set), then FreeLLMAPI, then OpenRouter. The phone only ever talks to the FridgeMind API; provider keys stay server-side.
 
-Groq is the simplest path: a hosted OpenAI-compatible API, one key from https://console.groq.com/keys, nothing to install. The built-in defaults (verified against console.groq.com/docs, December 2026) are `llama-3.3-70b-versatile` for recipes and `qwen/qwen3.8-27b` for vision scanning.
+Groq is the simplest path: a hosted OpenAI-compatible API, one key from https://console.groq.com/keys, nothing to install. The built-in default for both recipes and vision scanning is `qwen/qwen3.8-27b`, verified 2026-12-02 against a live key (JSON mode and image inputs confirmed). Override with `GROQ_RECIPE_MODEL` / `GROQ_VISION_MODEL`.
 
 Minimal setup on the machine that runs the API:
 

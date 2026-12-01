@@ -11,6 +11,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { deflateSync } from "node:zlib";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const envFile = path.join(root, ".env");
@@ -36,7 +37,7 @@ if (groqKey) {
   providerName = "groq";
   providerBase = (process.env.GROQ_BASE_URL || "https://api.groq.com/openai/v1").replace(/\/$/, "");
   providerKey = groqKey;
-  recipeModel = (process.env.GROQ_RECIPE_MODEL || "").trim() || "llama-3.3-70b-versatile";
+  recipeModel = (process.env.GROQ_RECIPE_MODEL || "").trim() || "qwen/qwen3.8-27b";
   visionModel = (process.env.GROQ_VISION_MODEL || "").trim() || "qwen/qwen3.8-27b";
 } else if (baseUrl && apiKey) {
   providerName = "freellmapi";
@@ -52,7 +53,50 @@ if (groqKey) {
   visionModel = "auto";
 }
 
-const tinyPng = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+function solidPngBase64(size) {
+  const raw = Buffer.alloc(size * (size * 3 + 1));
+  for (let y = 0; y < size; y += 1) {
+    const row = y * (size * 3 + 1);
+    for (let x = 0; x < size; x += 1) {
+      const o = row + 1 + x * 3;
+      raw[o] = (x * 4) % 256;
+      raw[o + 1] = (y * 4) % 256;
+      raw[o + 2] = 128;
+    }
+  }
+  const table = [...Array(256)].map((_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+  });
+  const crc = (buf) => {
+    let c = 0xffffffff;
+    for (const b of buf) c = table[(c ^ b) & 255] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  const chunk = (type, data) => {
+    const head = Buffer.alloc(4);
+    head.writeUInt32BE(data.length);
+    const tag = Buffer.from(type);
+    const sum = Buffer.alloc(4);
+    sum.writeUInt32BE(crc(Buffer.concat([tag, data])));
+    return Buffer.concat([head, tag, data, sum]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(size, 0);
+  ihdr.writeUInt32BE(size, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 2;
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk("IHDR", ihdr),
+    chunk("IDAT", deflateSync(raw)),
+    chunk("IEND", Buffer.alloc(0)),
+  ]).toString("base64");
+}
+
+// Providers reject 1px images (Groq requires at least 32 px per side).
+const probePng = solidPngBase64(64);
 let failures = 0;
 const ok = (label, detail = "") => console.log(`  ok    ${label}${detail ? `  (${detail})` : ""}`);
 const bad = (label, detail = "") => { failures += 1; console.log(`  FAIL  ${label}${detail ? `  (${detail})` : ""}`); };
@@ -118,7 +162,8 @@ if (providerKey) {
       model: recipeModel,
       messages: [{ role: "user", content: 'Reply with exactly this JSON: {"ok":true}' }],
       response_format: { type: "json_object" },
-      max_tokens: 200,
+      // Free-tier keys cap output tokens per minute; keep probes tiny.
+      max_completion_tokens: 40,
       temperature: 0,
     });
     const text = contentText(chat.data?.choices?.[0]?.message);
@@ -138,9 +183,9 @@ if (providerKey) {
       model: visionModel,
       messages: [{ role: "user", content: [
         { type: "text", text: "Reply with the single word: done" },
-        { type: "image_url", image_url: { url: `data:image/png;base64,${tinyPng}` } },
+        { type: "image_url", image_url: { url: `data:image/png;base64,${probePng}` } },
       ] }],
-      max_tokens: 2000,
+      max_completion_tokens: 20,
       temperature: 0,
     });
     const text = contentText(vision.data?.choices?.[0]?.message);
@@ -182,8 +227,8 @@ if (apiBase) {
   try {
     const scan = await postJson(`${apiBase}/api/scan`, tokenHeaders, {
       mode: "products",
-      // The API requires at least 100 base64 chars; two copies of the pixel clear it.
-      imageBase64: tinyPng + tinyPng,
+      // The API requires at least 100 base64 chars; the probe image clears it.
+      imageBase64: probePng,
     });
     if (scan.status === 200) ok("POST /api/scan", `${(scan.data?.items || []).length} items found on a blank pixel (0 is fine)`);
     else bad("POST /api/scan", `HTTP ${scan.status} ${scan.data?.error || ""}`.trim());
