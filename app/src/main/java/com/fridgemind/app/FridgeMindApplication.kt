@@ -2,6 +2,7 @@ package com.fridgemind.app
 
 import android.app.Application
 import android.util.Log
+import com.fridgemind.app.notifications.ExpiryReminders
 import io.sentry.android.core.SentryAndroid
 
 /**
@@ -11,6 +12,9 @@ import io.sentry.android.core.SentryAndroid
 class FridgeMindApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        // Daily expiry reminder. Enqueue is idempotent (unique work, KEEP policy).
+        runCatching { ExpiryReminders.schedule(this) }
+            .onFailure { Log.w(TAG, "Expiry reminder scheduling failed: ${it.javaClass.simpleName}") }
         val dsn = BuildConfig.SENTRY_DSN.trim()
         if (dsn.isEmpty()) {
             Log.i(TAG, "Crash reporting disabled (SENTRY_DSN is not set).")

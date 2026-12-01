@@ -92,7 +92,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = resolvedVersionCode
-        versionName = "0.3.0"
+        versionName = "0.4.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "SENTRY_DSN", javaStringLiteral(sentryDsn))
         buildConfigField(
@@ -102,6 +102,15 @@ android {
         )
         // Release keeps this empty. Debug replaces it when a tester token is provided.
         buildConfigField("String", "FRIDGEMIND_TESTER_TOKEN", "\"\"")
+        // API host for recipes and scanning. Override at build time to move backends.
+        buildConfigField(
+            "String",
+            "FRIDGEMIND_AI_BASE_URL",
+            javaStringLiteral(
+                fridgeMindConfig("FRIDGEMIND_AI_BASE_URL")
+                    ?: "https://fridgemind-api.34-155-135-153.sslip.io"
+            )
+        )
     }
 
     signingConfigs {
@@ -176,6 +185,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.9.4")
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("androidx.exifinterface:exifinterface:1.4.1")
+    implementation("androidx.work:work-runtime-ktx:2.10.5")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     // Runtime SDK only. The Sentry Gradle plugin needs an auth token to upload
     // mappings, so it is not applied. Crash reporting still no-ops without a DSN.
