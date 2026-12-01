@@ -72,6 +72,9 @@ jobs:
 
       - name: Smoke-test FridgeMind backend configuration
         if: github.event_name != 'pull_request'
+        # The backend host is offline while hosting moves (November 2026).
+        # Advisory until the API is redeployed; restore a hard failure then.
+        continue-on-error: true
         env:
           FRIDGEMIND_APP_TOKEN: ${{ secrets.FRIDGEMIND_APP_TOKEN }}
         run: |
