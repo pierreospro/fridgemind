@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import recipesHandler from "../api/recipes.js";
 import scanHandler from "../api/scan.js";
+import healthHandler from "../api/health.js";
 
 const ENV_KEYS = [
   "GROQ_API_KEY",
@@ -127,6 +128,15 @@ function assertChatCall(callInfo, { url, apiKey, model }) {
   assert.equal(body.model, model);
   return body;
 }
+
+describe("GET /health (Vercel serverless entry)", () => {
+  it("answers ok without auth or provider configuration", async (t) => {
+    forbidFetch(t);
+    const res = await call(healthHandler, { method: "GET" });
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.payload, { status: "ok", service: "fridgemind-ai-api" });
+  });
+});
 
 describe("POST /api/recipes provider selection", () => {
   it("returns 503 and does not call the network when neither provider is configured", async (t) => {
