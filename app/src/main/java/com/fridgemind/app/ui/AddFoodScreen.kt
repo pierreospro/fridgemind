@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -305,17 +306,7 @@ private fun FoodForm(
             item { ChoiceRow(copy.category, FoodCategory.picker, category, { FoodCategory.label(it, french) }, onCategory) }
         }
         item { ChoiceRow(copy.keepIn, StorageLocation.all, location, { StorageLocation.label(it, french) }, onLocation) }
-        item {
-            OutlinedTextField(
-                value = expiry,
-                onValueChange = onExpiry,
-                label = { Text(copy.bestBefore) },
-                supportingText = { Text(copy.bestBeforeHint) },
-                placeholder = { Text("2026-11-20") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+        item { BestBeforeField(expiry = expiry, onExpiry = onExpiry, copy = copy) }
         if (error != null) item { Text(error, color = Color(0xFF9A4E36), fontSize = 13.sp) }
         item {
             Button(
@@ -325,6 +316,56 @@ private fun FoodForm(
                 shape = RoundedCornerShape(14.dp),
             ) { Text(copy.saveFood) }
             Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun BestBeforeField(expiry: String, onExpiry: (String) -> Unit, copy: Copy) {
+    var showPicker by remember { mutableStateOf(false) }
+    OutlinedTextField(
+        value = expiry,
+        onValueChange = onExpiry,
+        label = { Text(copy.bestBefore) },
+        supportingText = { Text(copy.bestBeforeHint) },
+        placeholder = { Text(LocalDate.now().plusDays(7).toString()) },
+        singleLine = true,
+        trailingIcon = {
+            IconButton(onClick = { showPicker = true }) {
+                Icon(Icons.Default.CalendarMonth, contentDescription = copy.pickDate, tint = SageGreen)
+            }
+        },
+        modifier = Modifier.fillMaxWidth(),
+    )
+    if (showPicker) {
+        val initialMillis = remember(expiry) {
+            runCatching { LocalDate.parse(expiry.trim()) }
+                .getOrNull()
+                ?.toEpochDay()
+                ?.let { it * 86_400_000L }
+        }
+        val state = androidx.compose.material3.rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+        androidx.compose.material3.DatePickerDialog(
+            onDismissRequest = { showPicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    state.selectedDateMillis?.let { millis ->
+                        onExpiry(
+                            java.time.Instant.ofEpochMilli(millis)
+                                .atZone(java.time.ZoneOffset.UTC)
+                                .toLocalDate()
+                                .toString()
+                        )
+                    }
+                    showPicker = false
+                }) { Text(copy.ok, color = SageGreen, fontWeight = FontWeight.SemiBold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPicker = false }) { Text(copy.cancel, color = MutedGreen) }
+            },
+        ) {
+            androidx.compose.material3.DatePicker(state = state)
         }
     }
 }
