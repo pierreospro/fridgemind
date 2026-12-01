@@ -115,6 +115,13 @@ export function consumeQuota(route, ip, now = Date.now()) {
   return { allowed: true, retryAfterSeconds: 0, limit: max };
 }
 
+export function headerValue(req, name) {
+  const raw = req.headers?.[name.toLowerCase()];
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  if (value != null && String(value).trim() !== "") return String(value);
+  return String(req.get?.(name) || "");
+}
+
 export function rejectIfUnauthenticated(req, res) {
   const expected = String(process.env.FRIDGEMIND_APP_TOKEN || "").trim();
   if (!expected) {
@@ -124,7 +131,7 @@ export function rejectIfUnauthenticated(req, res) {
     }
     return false;
   }
-  const provided = String(req.get?.("X-FridgeMind-Token") || "").trim();
+  const provided = headerValue(req, "X-FridgeMind-Token").trim();
   if (!safeEqual(provided, expected)) {
     res.status(401).json({
       error: "FridgeMind couldn't verify this request. Please update the app and try again.",
@@ -152,7 +159,7 @@ export function rejectIfOversized(req, res) {
 export function hasValidTesterToken(req) {
   const expected = String(process.env.FRIDGEMIND_TESTER_TOKEN || "").trim();
   if (!expected) return false;
-  const provided = String(req.get?.("X-FridgeMind-Tester-Token") || "").trim();
+  const provided = headerValue(req, "X-FridgeMind-Tester-Token").trim();
   return safeEqual(provided, expected);
 }
 
