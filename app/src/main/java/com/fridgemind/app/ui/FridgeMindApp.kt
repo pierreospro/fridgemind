@@ -212,13 +212,13 @@ private fun FridgeMindApp(copy: Copy) {
             2 -> ShoppingScreen(
                 items = shoppingItems,
                 copy = copy,
-                onAdd = { name ->
+                onAdd = { name, quantity, catalogProductId ->
                     scope.launch {
-                        val product = GroceryCatalog.find(null, name)
-                        if (isAlreadyOnShoppingList(shoppingDao.getAllNow(), product?.id, name)) {
+                        val productId = catalogProductId ?: GroceryCatalog.find(null, name)?.id
+                        if (isAlreadyOnShoppingList(shoppingDao.getAllNow(), productId, name)) {
                             snackbar.showSnackbar(copy.alreadyOnList)
                         } else {
-                            shoppingDao.insert(ShoppingItem(name = name, catalogProductId = product?.id))
+                            shoppingDao.insert(ShoppingItem(name = name, quantity = quantity, catalogProductId = productId))
                         }
                     }
                 },

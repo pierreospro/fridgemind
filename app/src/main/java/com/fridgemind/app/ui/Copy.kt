@@ -71,7 +71,9 @@ internal class Copy(val french: Boolean) {
     val shoppingTitle = t("Shopping list", "Liste de courses")
     val shoppingEmptyHint = t("Plan your next shop, one item at a time.", "Préparez les courses, un article à la fois.")
     fun remaining(count: Int) = if (french) "$count article${if (count == 1) "" else "s"} à prendre" else "$count items left to pick up"
-    val addItem = t("Add an item", "Ajouter un article")
+    val searchGroceries = t("Search or add an item", "Rechercher ou ajouter un article")
+    val quantityOptional = t("Quantity (optional)", "Quantité (facultatif)")
+    fun addCustom(name: String) = if (french) "Ajouter « $name »" else "Add \"$name\""
     val listReady = t("Your list is ready", "Votre liste est prête")
     val listReadyBody = t("Add the things you need. Tick them off as you shop.", "Ajoutez ce qu'il vous faut. Cochez au fur et à mesure.")
 

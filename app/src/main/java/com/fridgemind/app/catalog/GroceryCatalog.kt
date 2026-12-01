@@ -15,6 +15,34 @@ internal object GroceryCatalog {
 
     fun displayName(product: CatalogProduct, french: Boolean): String =
         if (french) product.nameFr else product.nameEn
+
+    /** Catalog matches for a shopping query: exact names first, then prefixes, then word matches. */
+    fun suggestions(query: String, limit: Int = 7): List<CatalogProduct> {
+        val key = normalizeProductName(query)
+        if (key.isEmpty()) return emptyList()
+        return products.mapNotNull { product ->
+            val names = buildList {
+                add(normalizeProductName(product.nameEn))
+                add(normalizeProductName(product.nameFr))
+                product.aliases.forEach { add(normalizeProductName(it)) }
+            }
+            var score = Int.MAX_VALUE
+            for (name in names) {
+                val hit = when {
+                    name == key -> 0
+                    name.startsWith("$key ") || name.startsWith(key) -> 1
+                    name.contains(key) -> 2
+                    else -> Int.MAX_VALUE
+                }
+                if (hit < score) score = hit
+                if (score == 0) break
+            }
+            if (score == Int.MAX_VALUE) null else score to product
+        }
+            .sortedBy { (score, _) -> score }
+            .map { (_, product) -> product }
+            .take(limit)
+    }
 }
 
 private fun buildNameIndex(products: List<CatalogProduct>): Map<String, CatalogProduct> {

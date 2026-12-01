@@ -7,7 +7,7 @@ import androidx.room.PrimaryKey
 data class ShoppingItem(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
-    val quantity: String = "1",
+    val quantity: String = "",
     val isChecked: Boolean = false,
     val addedAt: Long = System.currentTimeMillis(),
     val catalogProductId: String? = null,

@@ -10,8 +10,8 @@ FridgeMind is a native Android app to help people track food at home, reduce was
 - Hosted AI recipes through a backend proxy; never ship provider API keys in the APK
 - Free at launch; premium capabilities may be introduced later
 
-## Current status (0.4.0)
-The app is feature-complete for the MVP: persistent inventory with expiry tracking (Room, migrations tested to schema v7), shopping list with dedup and clear-checked, receipt and product photo scanning (user reviews every suggestion before it lands), AI recipe generation with favorites, daily expiry reminder notifications via WorkManager, and bilingual English/French copy. A debug APK is published on the Pages site; CI runs unit tests, API tests, debug and release builds on every push.
+## Current status (0.6.0)
+The app is feature-complete for the MVP: persistent inventory with expiry tracking (Room, migrations tested to schema v7), shopping list with a catalog picker, optional quantities, dedup and clear-checked, receipt and product photo scanning (user reviews every suggestion before it lands), AI recipe generation with favorites, daily expiry reminder notifications via WorkManager, and bilingual English/French copy. A debug APK is published on the Pages site; CI runs unit tests, API tests, debug and release builds on every push.
 
 The AI features need the API below to be running and configured. Without it, the app shows a clear error on the Recipes and Scan tabs; inventory, shopping list and favorites keep working fully offline.
 
@@ -74,6 +74,7 @@ The Android side reads the API host from `BuildConfig.FRIDGEMIND_AI_BASE_URL`. M
 - Do not treat expiry reminders as food-safety guarantees. The first recipe request says this in the app, and the privacy policy repeats it.
 - Scanned items land without an expiry date (receipts rarely carry one); set it in the edit sheet to bring them into the expiry warnings.
 - AI recipe responses must be validated and handled gracefully when the network is unavailable.
+- `/api/recipes` re-checks every `fromInventory: true` claim against the real inventory before answering (word overlap is not a match: "pomme de terre" is not "pomme"), so the in-app "not in inventory" badge never lies.
 - Keep secrets in server-side environment variables, not Android resources, source code or GitHub commits.
 
 ## API — protection du quota (V1)

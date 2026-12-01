@@ -1,9 +1,11 @@
 package com.fridgemind.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +23,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddShoppingCart
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CheckCircleOutline
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Button
@@ -48,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.fridgemind.app.catalog.CatalogProduct
 import com.fridgemind.app.catalog.GroceryCatalog
 import com.fridgemind.app.catalog.FoodCategory
 import com.fridgemind.app.catalog.StorageLocation
@@ -272,16 +276,34 @@ internal fun FoodItemCard(
 internal fun ShoppingScreen(
     items: List<ShoppingItem>,
     copy: Copy,
-    onAdd: (String) -> Unit,
+    onAdd: (name: String, quantity: String, catalogProductId: String?) -> Unit,
     onToggle: (ShoppingItem) -> Unit,
     onDelete: (ShoppingItem) -> Unit,
     onClearChecked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var newItemName by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf("") }
+    var picked by remember { mutableStateOf<CatalogProduct?>(null) }
+    var quantity by remember { mutableStateOf("") }
     val remaining = items.count { !it.isChecked }
     val checkedCount = items.count { it.isChecked }
     val french = copy.french
+    val suggestions = remember(query, picked) {
+        if (picked != null || query.isBlank()) emptyList() else GroceryCatalog.suggestions(query)
+    }
+    val exactMatch = remember(query, picked) {
+        if (picked != null || query.isBlank()) null else GroceryCatalog.find(null, query)
+    }
+    fun submit() {
+        val typed = query.trim()
+        if (picked == null && typed.isEmpty()) return
+        val product = picked ?: GroceryCatalog.find(null, typed)
+        val name = if (product != null) GroceryCatalog.displayName(product, french) else typed
+        onAdd(name, quantity.trim(), product?.id)
+        query = ""
+        picked = null
+        quantity = ""
+    }
     Column(modifier = modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Spacer(Modifier.height(18.dp))
         Text(copy.shoppingTitle, color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
@@ -289,21 +311,74 @@ internal fun ShoppingScreen(
         Text(if (items.isEmpty()) copy.shoppingEmptyHint else copy.remaining(remaining), color = MutedGreen, fontSize = 13.sp)
         Spacer(Modifier.height(18.dp))
         Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
-            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(value = newItemName, onValueChange = { newItemName = it }, label = { Text(copy.addItem) }, singleLine = true, modifier = Modifier.weight(1f))
-                Spacer(Modifier.width(8.dp))
-                Button(
-                    onClick = {
-                        val clean = newItemName.trim()
-                        if (clean.isNotEmpty()) {
-                            onAdd(clean)
-                            newItemName = ""
+            Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it; picked = null },
+                    label = { Text(copy.searchGroceries) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                val chosen = picked
+                if (chosen != null) {
+                    Spacer(Modifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(PaleSage), contentAlignment = Alignment.Center) {
+                            ProductGlyph(chosen, GroceryCatalog.displayName(chosen, french), chosen.category, Modifier.fillMaxSize())
                         }
-                    },
-                    enabled = newItemName.isNotBlank(),
-                    colors = ButtonDefaults.buttonColors(containerColor = SageGreen),
-                    shape = RoundedCornerShape(14.dp),
-                ) { Icon(Icons.Default.Add, contentDescription = copy.add) }
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(GroceryCatalog.displayName(chosen, french), color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            Text(FoodCategory.label(chosen.category, french), color = MutedGreen, fontSize = 12.sp)
+                        }
+                        IconButton(onClick = { picked = null }) {
+                            Icon(Icons.Default.Close, contentDescription = copy.removeSuggestion, tint = MutedGreen)
+                        }
+                    }
+                } else if (suggestions.isNotEmpty()) {
+                    Spacer(Modifier.height(10.dp))
+                    suggestions.forEach { product ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { picked = product }
+                                .padding(horizontal = 6.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(PaleSage), contentAlignment = Alignment.Center) {
+                                ProductGlyph(product, product.nameEn, product.category, Modifier.fillMaxSize())
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Text(GroceryCatalog.displayName(product, french), color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        }
+                    }
+                }
+                if (picked == null && query.isNotBlank() && exactMatch == null) {
+                    Spacer(Modifier.height(8.dp))
+                    TextButton(onClick = { submit() }, contentPadding = PaddingValues(horizontal = 4.dp)) {
+                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp), tint = SageGreen)
+                        Spacer(Modifier.width(6.dp))
+                        Text(copy.addCustom(query.trim()), color = SageGreen, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = quantity,
+                        onValueChange = { quantity = it },
+                        label = { Text(copy.quantityOptional) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Button(
+                        onClick = { submit() },
+                        enabled = picked != null || query.isNotBlank(),
+                        colors = ButtonDefaults.buttonColors(containerColor = SageGreen),
+                        shape = RoundedCornerShape(14.dp),
+                    ) { Icon(Icons.Default.Add, contentDescription = copy.add) }
+                }
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -334,8 +409,9 @@ internal fun ShoppingScreen(
                                 ProductGlyph(product, item.name, product?.category ?: FoodCategory.OTHER, Modifier.fillMaxSize())
                             }
                             Spacer(Modifier.width(8.dp))
+                            val qty = item.quantity.trim()
                             Text(
-                                item.localizedName(french),
+                                item.localizedName(french) + if (qty.isEmpty()) "" else " · $qty",
                                 color = if (item.isChecked) MutedGreen else Ink,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Medium,
