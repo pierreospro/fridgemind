@@ -1,5 +1,4 @@
 {
-  "version": 2,
   "functions": {
     "api/health.js": { "maxDuration": 10 },
     "api/recipes.js": { "maxDuration": 60 },
