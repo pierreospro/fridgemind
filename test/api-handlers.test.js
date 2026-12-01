@@ -4,6 +4,10 @@ import recipesHandler from "../api/recipes.js";
 import scanHandler from "../api/scan.js";
 
 const ENV_KEYS = [
+  "GROQ_API_KEY",
+  "GROQ_BASE_URL",
+  "GROQ_RECIPE_MODEL",
+  "GROQ_VISION_MODEL",
   "FREELLMAPI_BASE_URL",
   "FREELLMAPI_API_KEY",
   "FREELLMAPI_RECIPE_MODEL",
@@ -193,6 +197,39 @@ describe("POST /api/recipes provider selection", () => {
     assert.deepEqual(timeouts, [90000]);
   });
 
+  it("prefers Groq with its default model when GROQ_API_KEY is set", async (t) => {
+    process.env.GROQ_API_KEY = "groq-key";
+    process.env.FREELLMAPI_BASE_URL = "https://llm.example/v1";
+    process.env.FREELLMAPI_API_KEY = "freellm-key";
+    process.env.FREELLMAPI_RECIPE_MODEL = "local-chef";
+    process.env.OPENROUTER_API_KEY = "openrouter-key";
+    const { calls } = installFetch(t, () => completion(recipeJson));
+
+    const res = await call(recipesHandler, recipeRequest());
+
+    assert.equal(res.statusCode, 200);
+    assertChatCall(calls[0], {
+      url: "https://api.groq.com/openai/v1/chat/completions",
+      apiKey: "groq-key",
+      model: "llama-3.3-70b-versatile"
+    });
+  });
+
+  it("honours GROQ_RECIPE_MODEL and GROQ_BASE_URL overrides", async (t) => {
+    process.env.GROQ_API_KEY = "groq-key";
+    process.env.GROQ_BASE_URL = "https://groq.example/v1/";
+    process.env.GROQ_RECIPE_MODEL = " custom-model ";
+    const { calls } = installFetch(t, () => completion(recipeJson));
+
+    await call(recipesHandler, recipeRequest());
+
+    assertChatCall(calls[0], {
+      url: "https://groq.example/v1/chat/completions",
+      apiKey: "groq-key",
+      model: "custom-model"
+    });
+  });
+
   it("falls back to OpenRouter when FreeLLMAPI is not set", async (t) => {
     process.env.OPENROUTER_API_KEY = "openrouter-key";
     const { calls, timeouts } = installFetch(t, () => completion(recipeJson));
@@ -371,6 +408,22 @@ describe("POST /api/scan provider selection", () => {
       url: "https://openrouter.ai/api/v1/chat/completions",
       apiKey: "openrouter-key",
       model: "auto"
+    });
+  });
+
+  it("prefers Groq vision when GROQ_API_KEY is set", async (t) => {
+    process.env.GROQ_API_KEY = "groq-key";
+    process.env.FREELLMAPI_BASE_URL = "https://llm.example/v1";
+    process.env.FREELLMAPI_API_KEY = "freellm-key";
+    const { calls } = installFetch(t, () => completion('{"items":[]}'));
+
+    const res = await call(scanHandler, { method: "POST", body: { imageBase64: image } });
+
+    assert.equal(res.statusCode, 200);
+    assertChatCall(calls[0], {
+      url: "https://api.groq.com/openai/v1/chat/completions",
+      apiKey: "groq-key",
+      model: "qwen/qwen3.8-27b"
     });
   });
 });

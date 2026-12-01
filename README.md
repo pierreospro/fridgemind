@@ -56,16 +56,19 @@ The Sentry Gradle plugin is not applied. Uploading ProGuard mapping files would 
 Firebase Crashlytics is an alternative. It needs a Firebase project and a `google-services.json` on the build machine. Do not commit that file if you treat the Firebase config as private, and it is a heavier setup than a DSN injected at build time. This project uses Sentry so the app still compiles and runs with crash reporting off when no DSN is present.
 
 ## AI stack and the check script
-`FREELLMAPI_BASE_URL` is **not** a hosted API: FreeLLMAPI (github.com/tashfeenahmed/freellmapi) is an open-source, self-hosted router. One container exposes a single OpenAI-compatible endpoint and fails over between the free provider keys (Gemini, Groq, ...) you add in its dashboard. The FridgeMind API talks to that endpoint; the phone only ever talks to the FridgeMind API.
+Provider priority in the API: **Groq** (when `GROQ_API_KEY` is set), then FreeLLMAPI, then OpenRouter. The phone only ever talks to the FridgeMind API; provider keys stay server-side.
+
+Groq is the simplest path: a hosted OpenAI-compatible API, one key from https://console.groq.com/keys, nothing to install. The built-in defaults (verified against console.groq.com/docs, December 2026) are `llama-3.3-70b-versatile` for recipes and `qwen/qwen3.8-27b` for vision scanning.
 
 Minimal setup on the machine that runs the API:
 
-1. Start the router: `curl -fsSL https://freellmapi.co/install.sh | bash` (needs Docker), open `http://localhost:3001`, add provider keys on the Keys page, copy the unified key.
-2. `cp .env.example .env`, fill `FREELLMAPI_API_KEY` (and `FRIDGEMIND_APP_TOKEN`, shared with the app build).
-3. `npm ci && node server.js`
-4. Verify everything in one pass: `node tools/check-ai-stack.mjs --api http://127.0.0.1:10000` — checks config, the provider (models list, text probe, vision probe), health, recipes and scan end to end.
+1. `cp .env.example .env`, fill `GROQ_API_KEY` (and `FRIDGEMIND_APP_TOKEN`, shared with the app build).
+2. `npm ci && node server.js`
+3. Verify everything in one pass: `node tools/check-ai-stack.mjs --api http://127.0.0.1:10000` — checks config, the provider (models list, text probe, vision probe), health, recipes and scan end to end.
 
-The Android side reads the API host from `BuildConfig.FRIDGEMIND_AI_BASE_URL`. Move the backend without touching code: build with `-PFRIDGEMIND_AI_BASE_URL=https://new.host` or set `FRIDGEMIND_AI_BASE_URL` in `local.properties` / the environment (same precedence as the app token). Vision scanning uses model `auto`: the router restricts image requests to vision-capable models and answers 422 when none is enabled, which surfaces as a scan error.
+Alternative: FreeLLMAPI, an open-source self-hosted router (github.com/tashfeenahmed/freellmapi). One Docker container exposes a single OpenAI-compatible endpoint and fails over between the free provider keys you add in its dashboard: `curl -fsSL https://freellmapi.co/install.sh | bash`, open `http://localhost:3001`, copy the unified key into `FREELLMAPI_API_KEY`. Vision there uses model `auto`: the router restricts image requests to vision-capable models and answers 422 when none is enabled.
+
+The Android side reads the API host from `BuildConfig.FRIDGEMIND_AI_BASE_URL`. Move the backend without touching code: build with `-PFRIDGEMIND_AI_BASE_URL=https://new.host` or set `FRIDGEMIND_AI_BASE_URL` in `local.properties` / the environment (same precedence as the app token).
 
 ## Important implementation notes
 - Do not treat expiry reminders as food-safety guarantees. The first recipe request says this in the app, and the privacy policy repeats it.

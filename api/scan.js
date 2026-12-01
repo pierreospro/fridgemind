@@ -1,4 +1,5 @@
 import { rejectIfOversized, rejectIfRateLimited, rejectIfUnauthenticated } from "./guard.js";
+import { resolveVisionProvider } from "../lib/chat-provider.js";
 
 export function normalizeScanItems(items) {
   if (!Array.isArray(items)) return [];
@@ -33,9 +34,8 @@ export default async function handler(req, res) {
   }
   if (typeof imageBase64 !== "string" || imageBase64.length < 100) return res.status(400).json({ error: "Provide a valid image." });
   if (imageBase64.length > 7000000) return res.status(413).json({ error: "Image is too large. Take a closer photo." });
-  const apiKey = process.env.FREELLMAPI_API_KEY || process.env.OPENROUTER_API_KEY;
-  const baseUrl = process.env.FREELLMAPI_BASE_URL || "https://openrouter.ai/api/v1";
-  if (!apiKey) return res.status(503).json({ error: "AI service is not configured." });
+  const provider = resolveVisionProvider();
+  if (!provider) return res.status(503).json({ error: "AI service is not configured." });
   if (rejectIfRateLimited(req, res, "scans")) return;
   const scanMode = mode === "products" ? "products" : "receipt";
   const task = scanMode === "receipt"
@@ -43,11 +43,11 @@ export default async function handler(req, res) {
     : "Identify visible food products and infer package quantity or size only when readable. Use 1 piece when uncertain.";
   const system = `You are FridgeMind's inventory scanner. ${task} Return ONLY valid JSON: {"items":[{"name":"string","quantity":"string","unit":"piece|kg|g|litre|ml|pack|dozen","category":"Fruit|Vegetables|Dairy|Eggs|Meat|Fish|Bakery|Pantry|Spices|Frozen|Drinks|Other","location":"Fridge|Freezer|Pantry"}]}. Accept French, English and Spanish. Never invent products that are not visible. Quantity 0 only when a package is visibly empty. The user reviews every item before it is saved.`;
   try {
-    const response = await fetch(`${baseUrl.replace(/\/$/, "")}/chat/completions`, {
+    const response = await fetch(provider.url, {
       method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      headers: provider.headers,
       body: JSON.stringify({
-        model: process.env.FREELLMAPI_VISION_MODEL || "auto",
+        model: provider.model,
         messages: [
           { role: "system", content: system },
           { role: "user", content: [

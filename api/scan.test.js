@@ -35,8 +35,10 @@ test("scan route rejects an oversized image before any model call", async () => 
 test("scan route reports a missing key without calling a model", async () => {
   const previous = process.env.OPENROUTER_API_KEY;
   const previousFree = process.env.FREELLMAPI_API_KEY;
+  const previousGroq = process.env.GROQ_API_KEY;
   delete process.env.OPENROUTER_API_KEY;
   delete process.env.FREELLMAPI_API_KEY;
+  delete process.env.GROQ_API_KEY;
   try {
     const res = mockRes();
     await handler({ method: "POST", body: { imageBase64: "a".repeat(120), mode: "products" } }, res);
@@ -46,6 +48,8 @@ test("scan route reports a missing key without calling a model", async () => {
     else process.env.OPENROUTER_API_KEY = previous;
     if (previousFree === undefined) delete process.env.FREELLMAPI_API_KEY;
     else process.env.FREELLMAPI_API_KEY = previousFree;
+    if (previousGroq === undefined) delete process.env.GROQ_API_KEY;
+    else process.env.GROQ_API_KEY = previousGroq;
   }
 });
 

@@ -19,6 +19,10 @@ const ENV_KEYS = [
   "FREELLMAPI_BASE_URL",
   "FREELLMAPI_RECIPE_MODEL",
   "FREELLMAPI_VISION_MODEL",
+  "GROQ_API_KEY",
+  "GROQ_BASE_URL",
+  "GROQ_RECIPE_MODEL",
+  "GROQ_VISION_MODEL",
   "TRUST_PROXY_HOPS"
 ];
 
@@ -74,6 +78,7 @@ describe("HTTP guards", { concurrency: 1 }, () => {
     delete process.env.OPENROUTER_API_KEY;
     delete process.env.FREELLMAPI_API_KEY;
     delete process.env.FREELLMAPI_BASE_URL;
+    delete process.env.GROQ_API_KEY;
     resetRateLimitBuckets();
     const warnings = [];
     const originalWarn = console.warn;
@@ -112,6 +117,7 @@ describe("HTTP guards", { concurrency: 1 }, () => {
     delete process.env.FREELLMAPI_API_KEY;
     delete process.env.FREELLMAPI_BASE_URL;
     delete process.env.FREELLMAPI_RECIPE_MODEL;
+    delete process.env.GROQ_API_KEY;
     await withServer(async (base) => {
       const missing = await postJson(base, "/api/recipes", { body: {} });
       assert.equal(missing.status, 401);

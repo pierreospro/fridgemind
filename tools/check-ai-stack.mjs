@@ -25,11 +25,32 @@ if (existsSync(envFile)) {
 
 const apiIndex = process.argv.indexOf("--api");
 const apiBase = apiIndex >= 0 ? process.argv[apiIndex + 1].replace(/\/$/, "") : null;
+const groqKey = (process.env.GROQ_API_KEY || "").trim();
 const baseUrl = (process.env.FREELLMAPI_BASE_URL || "").replace(/\/$/, "");
 const apiKey = (process.env.FREELLMAPI_API_KEY || "").trim();
-const recipeModel = (process.env.FREELLMAPI_RECIPE_MODEL || "").trim() || "auto";
-const visionModel = (process.env.FREELLMAPI_VISION_MODEL || "").trim() || "auto";
 const openRouterKey = (process.env.OPENROUTER_API_KEY || "").trim();
+
+// Same priority as lib/chat-provider.js: Groq > FreeLLMAPI > OpenRouter.
+let providerName = null, providerBase = null, providerKey = null, recipeModel = null, visionModel = null;
+if (groqKey) {
+  providerName = "groq";
+  providerBase = (process.env.GROQ_BASE_URL || "https://api.groq.com/openai/v1").replace(/\/$/, "");
+  providerKey = groqKey;
+  recipeModel = (process.env.GROQ_RECIPE_MODEL || "").trim() || "llama-3.3-70b-versatile";
+  visionModel = (process.env.GROQ_VISION_MODEL || "").trim() || "qwen/qwen3.8-27b";
+} else if (baseUrl && apiKey) {
+  providerName = "freellmapi";
+  providerBase = baseUrl;
+  providerKey = apiKey;
+  recipeModel = (process.env.FREELLMAPI_RECIPE_MODEL || "").trim() || "auto";
+  visionModel = (process.env.FREELLMAPI_VISION_MODEL || "").trim() || "auto";
+} else if (openRouterKey) {
+  providerName = "openrouter";
+  providerBase = "https://openrouter.ai/api/v1";
+  providerKey = openRouterKey;
+  recipeModel = (process.env.OPENROUTER_RECIPE_MODEL || "").trim() || "openrouter/free";
+  visionModel = "auto";
+}
 
 const tinyPng = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 let failures = 0;
@@ -64,22 +85,20 @@ function contentText(message) {
 console.log("FridgeMind AI stack check\n");
 
 console.log("[1] Configuration");
-if (baseUrl && apiKey) {
-  ok("FREELLMAPI_BASE_URL + FREELLMAPI_API_KEY set", baseUrl);
-} else if (openRouterKey) {
-  info("FreeLLMAPI not configured; the API will fall back to OpenRouter");
-} else {
-  bad("no provider configured", "set FREELLMAPI_BASE_URL, FREELLMAPI_API_KEY, or OPENROUTER_API_KEY in .env");
+if (providerName === "groq") ok("GROQ_API_KEY set (preferred provider)", providerBase);
+else if (providerName === "freellmapi") ok("FREELLMAPI_BASE_URL + FREELLMAPI_API_KEY set", providerBase);
+else if (providerName === "openrouter") info("Only OPENROUTER_API_KEY set; Groq and FreeLLMAPI absent");
+else bad("no provider configured", "set GROQ_API_KEY, or FREELLMAPI_BASE_URL + FREELLMAPI_API_KEY, or OPENROUTER_API_KEY in .env");
+if (providerName) {
+  ok("active provider", providerName);
+  ok("recipe model", recipeModel);
+  ok("vision model", visionModel);
 }
-if (baseUrl && apiKey && !recipeModel) bad("FREELLMAPI_RECIPE_MODEL missing");
-else ok("recipe model", recipeModel);
-ok("vision model", visionModel);
 info(process.env.FRIDGEMIND_APP_TOKEN ? "FRIDGEMIND_APP_TOKEN set" : "FRIDGEMIND_APP_TOKEN empty (API accepts tokenless requests)");
 
-const auth = { Authorization: `Bearer ${apiKey || openRouterKey}` };
-const providerBase = baseUrl || "https://openrouter.ai/api/v1";
+const auth = { Authorization: `Bearer ${providerKey || ""}` };
 
-if (apiKey || openRouterKey) {
+if (providerKey) {
   console.log("\n[2] Provider reachability");
   try {
     const models = await getJson(`${providerBase}/models`, auth);
