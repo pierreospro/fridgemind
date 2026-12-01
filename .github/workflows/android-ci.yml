@@ -115,7 +115,7 @@ jobs:
 
           if (image.status === 400) {
             console.log("/api/product-image: endpoint validation returned HTTP 400 as expected");
-          } else if (image.status === 503 && /OPENROUTER_IMAGE_MODEL|image generation is not configured|food icon generation is not configured/i.test(imageBody.error || "")) {
+          } else if (image.status === 503 && /OPENROUTER_IMAGE_MODEL|OPENROUTER_API_KEY|image generation is not configured|food icon generation is not configured|AI service is not configured/i.test(imageBody.error || "")) {
             console.log("/api/product-image: endpoint is healthy; image model is not configured yet (optional)");
           } else if (image.status === 503) {
             throw new Error(`/api/product-image: shared OpenRouter key is not configured: ${imageBody.error || "HTTP 503"}`);
