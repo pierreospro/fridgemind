@@ -181,6 +181,61 @@ function requestObject(body) {
   return body;
 }
 
+export function normalizeFoodName(raw) {
+  const replaced = String(raw || "")
+    .toLowerCase()
+    .replace(/œ/g, "oe")
+    .replace(/æ/g, "ae")
+    .replace(/['’‘]/g, " ");
+  return replaced
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function depluralWord(word) {
+  if (word.length > 4 && /(oes|ches|shes|ses|xes|zes)$/.test(word)) return word.slice(0, -2);
+  if (word.length > 3 && word.endsWith("s") && !word.endsWith("ss")) return word.slice(0, -1);
+  return word;
+}
+
+function deplural(name) {
+  return name.split(" ").map(depluralWord).join(" ");
+}
+
+/**
+ * True when two strings name the same food, ignoring case, accents and
+ * regular plurals. Word overlap is NOT a match: "pomme" is apples, while
+ * "pomme de terre" is potatoes, and claiming otherwise invents food.
+ */
+export function sameFoodName(left, right) {
+  const a = normalizeFoodName(left);
+  const b = normalizeFoodName(right);
+  if (!a || !b) return false;
+  return a === b || deplural(a) === deplural(b);
+}
+
+/**
+ * Models claim fromInventory=true for foods that merely share a word with an
+ * inventory item ("pomme de terre" for an inventory of "pomme"). Clear those
+ * claims against the real inventory; the recipe stays, the badge stops lying.
+ */
+export function correctFromInventoryFlags(result, inventory) {
+  const names = (inventory || []).map((item) => item?.name).filter(Boolean);
+  let corrected = 0;
+  for (const recipe of Array.isArray(result?.recipes) ? result.recipes : []) {
+    for (const ingredient of Array.isArray(recipe?.ingredients) ? recipe.ingredients : []) {
+      if (!ingredient || ingredient.fromInventory !== true) continue;
+      if (!names.some((name) => sameFoodName(ingredient.name, name))) {
+        ingredient.fromInventory = false;
+        corrected += 1;
+      }
+    }
+  }
+  return corrected;
+}
+
 function clampServings(value) {
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) return 2;

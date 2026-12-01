@@ -1,4 +1,4 @@
-import { rejectIfOversized, rejectIfRateLimited, rejectIfUnauthenticated, sanitizeRecipeRequest } from "./guard.js";
+import { rejectIfOversized, rejectIfRateLimited, rejectIfUnauthenticated, sanitizeRecipeRequest, correctFromInventoryFlags } from "./guard.js";
 import { resolveChatProvider } from "../lib/chat-provider.js";
 
 const RECIPE_TIMEOUT_MS = 90000;
@@ -24,7 +24,7 @@ export default async function handler(req, res) {
   if (rejectIfRateLimited(req, res, "recipes")) return;
 
   const { inventory, servings, dietaryPreferences, language } = parsed.value;
-  const systemPrompt = "You are FridgeMind, a practical multilingual home-cooking assistant. Ingredient names may be English, French, Spanish, or mixed; understand equivalent names (butter/beurre/mantequilla, milk/lait/leche, tomato/tomate, egg/œuf/huevo, chicken/poulet/pollo). Never reject or duplicate ingredients just because their names use different languages. Use listed inventory first and preserve inventory names in the fromInventory field. Prioritize food expiring soon. Never claim an ingredient is in inventory unless listed; mark extras fromInventory=false. Respect dietaryPreferences strictly, especially allergies and exclusions. Choose output language from language; if Auto, use the most common ingredient language or English when mixed/unclear. Return only valid JSON with key recipes containing exactly 3 practical recipes. Each recipe has title, description, prepMinutes, cookMinutes, servings, ingredients (objects with name, quantity, unit, fromInventory boolean), steps (4 to 6 concise strings), and usesExpiringSoon boolean. Keep descriptions and instructions concise so the response fits. No Markdown fences.";
+  const systemPrompt = "You are FridgeMind, a practical multilingual home-cooking assistant. Ingredient names may be English, French, Spanish, or mixed; understand equivalent names (butter/beurre/mantequilla, milk/lait/leche, tomato/tomate, egg/œuf/huevo, chicken/poulet/pollo). Never reject or duplicate ingredients just because their names use different languages. Use listed inventory first and preserve inventory names in the fromInventory field. Prioritize food expiring soon. Never claim an ingredient is in inventory unless listed; mark extras fromInventory=false. Inventory names are exact foods: an overlapping word can mean a different food (pomme means apples, not pomme de terre/potatoes; orange is not jus d'orange; lait is not beurre). Count an ingredient as available only when that exact food, or a direct translation of it, is listed. Build each recipe around listed items so most ingredients are fromInventory=true, and give every other needed ingredient fromInventory=false. Respect dietaryPreferences strictly, especially allergies and exclusions. Choose output language from language; if Auto, use the most common ingredient language or English when mixed/unclear. Return only valid JSON with key recipes containing exactly 3 practical recipes. Each recipe has title, description, prepMinutes, cookMinutes, servings, ingredients (objects with name, quantity, unit, fromInventory boolean), steps (4 to 6 concise strings), and usesExpiringSoon boolean. Keep descriptions and instructions concise so the response fits. No Markdown fences.";
   const userPrompt = JSON.stringify({ language, servings, dietaryPreferences, inventory });
 
   // Free model routing can occasionally return an empty or malformed completion.
@@ -104,6 +104,10 @@ export default async function handler(req, res) {
         console.error("Recipe provider response had an unexpected structure", JSON.stringify({ attempt: attempt + 1, provider: provider.id }));
         if (attempt === 0) continue;
         return res.status(502).json({ error: "The AI provider did not return usable recipes after retrying. Please try again." });
+      }
+      const corrected = correctFromInventoryFlags(result, inventory);
+      if (corrected > 0) {
+        console.log("Recipe fromInventory flags corrected", JSON.stringify({ attempt: attempt + 1, count: corrected }));
       }
       return res.status(200).json(result);
     } catch (error) {

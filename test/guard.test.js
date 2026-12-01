@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import { afterEach, describe, test } from "node:test";
 import {
   consumeQuota,
+  correctFromInventoryFlags,
   imageGenerationEnabled,
   jsonBodyLimitBytes,
   readBoundedInt,
   resetRateLimitBuckets,
   safeEqual,
+  sameFoodName,
   sanitizeImageRequest,
   sanitizeRecipeRequest
 } from "../api/guard.js";
@@ -134,5 +136,47 @@ describe("app token and image flag", () => {
     }
     process.env.FRIDGEMIND_IMAGE_GENERATION_ENABLED = "false";
     assert.equal(imageGenerationEnabled(), false);
+  });
+});
+
+describe("food name matching", () => {
+  test("matches the same food across case, accents and plurals", () => {
+    assert.equal(sameFoodName("Pomme", "pomme"), true);
+    assert.equal(sameFoodName("pommes", "pomme"), true);
+    assert.equal(sameFoodName("pommes de terre", "pomme de terre"), true);
+    assert.equal(sameFoodName("Œufs", "oeufs"), true);
+    assert.equal(sameFoodName("tomatoes", "tomato"), true);
+    assert.equal(sameFoodName("Lait", "lait"), true);
+  });
+
+  test("treats overlapping words as different foods", () => {
+    assert.equal(sameFoodName("pomme de terre", "pomme"), false);
+    assert.equal(sameFoodName("jus d'orange", "orange"), false);
+    assert.equal(sameFoodName("beurre", "lait"), false);
+    assert.equal(sameFoodName("", "pomme"), false);
+    assert.equal(sameFoodName("Pomme verte", "Pomme"), false);
+  });
+
+  test("clears fromInventory claims the inventory cannot support", () => {
+    const inventory = [{ name: "Pomme" }];
+    const result = {
+      recipes: [{
+        ingredients: [
+          { name: "Pommes", fromInventory: true },
+          { name: "Pommes de terre", fromInventory: true },
+          { name: "Sel", fromInventory: true },
+          { name: "Sucre", fromInventory: false }
+        ]
+      }]
+    };
+    const corrected = correctFromInventoryFlags(result, inventory);
+    assert.equal(corrected, 2);
+    const flags = result.recipes[0].ingredients.map((i) => i.fromInventory);
+    assert.deepEqual(flags, [true, false, false, false]);
+  });
+
+  test("tolerates malformed provider payloads", () => {
+    assert.equal(correctFromInventoryFlags(null, []), 0);
+    assert.equal(correctFromInventoryFlags({ recipes: [null, {}] }, [{ name: "x" }]), 0);
   });
 });

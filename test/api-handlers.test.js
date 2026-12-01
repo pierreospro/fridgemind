@@ -347,6 +347,33 @@ describe("POST /api/recipes provider selection", () => {
     assert.equal(second.response_format, undefined);
   });
 
+  it("clears fromInventory claims the inventory cannot support before answering", async (t) => {
+    process.env.FREELLMAPI_BASE_URL = "https://llm.example/v1";
+    process.env.FREELLMAPI_API_KEY = "freellm-key";
+    process.env.FREELLMAPI_RECIPE_MODEL = "local-chef";
+    t.mock.method(console, "log", () => {});
+    const completionBody = JSON.stringify({
+      recipes: [{
+        title: "Gratin",
+        ingredients: [
+          { name: "Pommes", quantity: "4", unit: "piece", fromInventory: true },
+          { name: "Pommes de terre", quantity: "500", unit: "g", fromInventory: true }
+        ],
+        steps: ["Peel", "Cut", "Bake", "Serve"]
+      }]
+    });
+    installFetch(t, () => completion(completionBody));
+
+    const res = await call(recipesHandler, {
+      method: "POST",
+      body: { ingredients: [{ name: "Pomme", quantity: "4", unit: "piece" }], servings: 2 }
+    });
+
+    assert.equal(res.statusCode, 200);
+    const flags = res.payload.recipes[0].ingredients.map((i) => i.fromInventory);
+    assert.deepEqual(flags, [true, false]);
+  });
+
   it("gives up with 502 after both attempts fail", async (t) => {
     process.env.FREELLMAPI_BASE_URL = "https://llm.example/v1";
     process.env.FREELLMAPI_API_KEY = "freellm-key";
