@@ -10,8 +10,18 @@ Garde-Manger is a native Android app to help people track food at home, reduce w
 - Hosted AI recipes through a backend proxy; never ship provider API keys in the APK
 - Free at launch; premium capabilities may be introduced later
 
-## Current status (0.6.0)
-The app is feature-complete for the MVP: persistent inventory with expiry tracking (Room, migrations tested to schema v7), shopping list with a catalog picker, optional quantities, dedup and clear-checked, receipt and product photo scanning (user reviews every suggestion before it lands), AI recipe generation with favorites, daily expiry reminder notifications via WorkManager, and bilingual English/French copy. A debug APK is published on the Pages site; CI runs unit tests, API tests, debug and release builds on every push.
+## Current status (0.7.0)
+MVP plus dark mode (system night switch), an in-app language switch (auto /
+English / French), inventory location chips, quick-expiry chips (+3 days / +1
+week / +1 month), a bulk "add missing" button for out-of-stock items, and a
+recipe detail action that pushes missing ingredients to the shopping list with
+dedupe. Persistent inventory with expiry tracking (Room, migrations tested to
+schema v7), shopping list with a catalog picker, optional quantities, dedup and
+clear-checked, receipt and product photo scanning (user reviews every suggestion
+before it lands), AI recipe generation with favorites, daily expiry reminder
+notifications via WorkManager, and bilingual English/French copy. A debug APK is
+published on the Pages site; CI runs unit tests, API tests, debug and release
+builds on every push.
 
 The AI features need the API below to be running and configured. Without it, the app shows a clear error on the Recipes and Scan tabs; inventory, shopping list and favorites keep working fully offline.
 
