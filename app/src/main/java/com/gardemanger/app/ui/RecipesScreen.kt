@@ -48,13 +48,17 @@ import com.gardemanger.app.recipes.RECIPE_ERROR_EMPTY
 import com.gardemanger.app.recipes.RecipeIngredientInput
 import com.gardemanger.app.recipes.RecipeRequest
 import com.gardemanger.app.recipes.GeneratedRecipe
-import com.gardemanger.app.recipes.RecipeViewModel
-import com.gardemanger.app.recipes.favoriteKey
-import com.gardemanger.app.ui.theme.Cream
+import com.gardemanger.app.missingIngredients
+import com.gardemanger.app.ui.theme.PaleSage
+import com.gardemanger.app.ui.theme.SoftCream
 import com.gardemanger.app.ui.theme.Ink
 import com.gardemanger.app.ui.theme.MutedGreen
 import com.gardemanger.app.ui.theme.SageGreen
-
+import com.gardemanger.app.ui.theme.Clay
+import com.gardemanger.app.ui.theme.HeartRed
+import com.gardemanger.app.recipes.RecipeViewModel
+import com.gardemanger.app.recipes.favoriteKey
+import com.gardemanger.app.ui.theme.Cream
 @Composable
 internal fun RecipesScreen(
     foodItems: List<FoodItem>,
@@ -62,6 +66,7 @@ internal fun RecipesScreen(
     viewModel: RecipeViewModel,
     favoriteKeys: Set<String>,
     onToggleFavorite: (GeneratedRecipe) -> Unit,
+    onAddMissing: (GeneratedRecipe) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -92,7 +97,7 @@ internal fun RecipesScreen(
         }
         if (state.loading) {
             item {
-                Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+                Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = SoftCream), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         CircularProgressIndicator(color = SageGreen)
                         Text(copy.generating, color = Ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
@@ -103,7 +108,7 @@ internal fun RecipesScreen(
         }
         if (state.configExpanded) {
             item {
-                Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+                Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = SoftCream), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(copy.selectedCount(if (state.chooseIngredients) selectedIngredients.size else available.size, available.size), color = SageGreen, fontWeight = FontWeight.SemiBold)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -175,7 +180,7 @@ internal fun RecipesScreen(
             }
         } else {
             item {
-                Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+                Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = SoftCream), modifier = Modifier.fillMaxWidth()) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(copy.recipeCount(state.recipes.size), color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                         TextButton(onClick = { viewModel.setConfigExpanded(true) }) { Text(copy.editSetup, color = SageGreen) }
@@ -187,7 +192,7 @@ internal fun RecipesScreen(
         itemsIndexed(state.recipes, key = { index, recipe -> "$index-${recipe.title}" }) { index, recipe ->
             Card(
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
+                colors = CardDefaults.cardColors(containerColor = SoftCream),
                 modifier = Modifier.fillMaxWidth().clickable { viewModel.selectRecipe(index) },
             ) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -205,7 +210,7 @@ internal fun RecipesScreen(
                             Icon(
                                 if (saved) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                                 contentDescription = if (saved) copy.removeFavorite else copy.saveFavorite,
-                                tint = if (saved) Color(0xFFC45454) else SageGreen,
+                                tint = if (saved) HeartRed else SageGreen,
                                 modifier = Modifier.size(24.dp),
                             )
                         }
@@ -222,12 +227,12 @@ internal fun RecipesScreen(
 
     val selected = state.selectedRecipeIndex?.let { state.recipes.getOrNull(it) }
     if (selected != null) {
-        RecipeDetailDialog(selected, copy, onDismiss = { viewModel.selectRecipe(null) })
+        RecipeDetailDialog(selected, copy, onDismiss = { viewModel.selectRecipe(null) }, onAddMissing = onAddMissing)
     }
 }
 
 @Composable
-internal fun RecipeDetailDialog(recipe: GeneratedRecipe, copy: Copy, onDismiss: () -> Unit) {
+internal fun RecipeDetailDialog(recipe: GeneratedRecipe, copy: Copy, onAddMissing: ((GeneratedRecipe) -> Unit)? = null, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -255,6 +260,15 @@ internal fun RecipeDetailDialog(recipe: GeneratedRecipe, copy: Copy, onDismiss: 
                 recipe.steps.forEachIndexed { index, step ->
                     Text("${index + 1}. $step", color = Ink, fontSize = 14.sp, lineHeight = 21.sp)
                 }
+                val missing = missingIngredients(recipe)
+                if (missing.isNotEmpty()) {
+                    TextButton(
+                        onClick = { onAddMissing?.invoke(recipe); onDismiss() },
+                        colors = ButtonDefaults.textButtonColors(containerColor = PaleSage),
+                    ) {
+                        Text(copy.addMissingToShopping(missing.size), color = SageGreen, fontWeight = FontWeight.SemiBold)
+                    }
+                }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(copy.close, color = SageGreen) } },
@@ -262,4 +276,4 @@ internal fun RecipeDetailDialog(recipe: GeneratedRecipe, copy: Copy, onDismiss: 
     )
 }
 
-private val Clay = Color(0xFF9A4E36)
+

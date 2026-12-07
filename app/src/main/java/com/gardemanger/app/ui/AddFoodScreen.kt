@@ -19,6 +19,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -49,13 +51,16 @@ import com.gardemanger.app.catalog.foodUnits
 import com.gardemanger.app.catalog.inferFoodCategory
 import com.gardemanger.app.catalog.normalizeProductName
 import com.gardemanger.app.catalog.unitLabel
-import com.gardemanger.app.data.FoodItem
-import com.gardemanger.app.quantityForSave
+import com.gardemanger.app.ui.theme.SageGreen
 import com.gardemanger.app.ui.theme.Cream
+import com.gardemanger.app.ui.theme.SoftCream
 import com.gardemanger.app.ui.theme.Ink
 import com.gardemanger.app.ui.theme.MutedGreen
 import com.gardemanger.app.ui.theme.PaleSage
-import com.gardemanger.app.ui.theme.SageGreen
+import com.gardemanger.app.ui.theme.Clay
+import com.gardemanger.app.data.FoodItem
+import com.gardemanger.app.quantityForSave
+import com.gardemanger.app.quickExpiryDate
 import java.time.LocalDate
 
 internal data class FoodDraft(
@@ -222,7 +227,7 @@ private fun CatalogPicker(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
-                            .background(Color.White)
+                            .background(SoftCream)
                             .clickable { onPick(product) }
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -310,7 +315,7 @@ private fun FoodForm(
         }
         item { ChoiceRow(copy.keepIn, StorageLocation.all, location, { StorageLocation.label(it, french) }, onLocation) }
         item { BestBeforeField(expiry = expiry, onExpiry = onExpiry, copy = copy) }
-        if (error != null) item { Text(error, color = Color(0xFF9A4E36), fontSize = 13.sp) }
+        if (error != null) item { Text(error, color = Clay, fontSize = 13.sp) }
         item {
             Button(
                 onClick = onSave,
@@ -327,20 +332,34 @@ private fun FoodForm(
 @Composable
 private fun BestBeforeField(expiry: String, onExpiry: (String) -> Unit, copy: Copy) {
     var showPicker by remember { mutableStateOf(false) }
-    OutlinedTextField(
-        value = expiry,
-        onValueChange = onExpiry,
-        label = { Text(copy.bestBefore) },
-        supportingText = { Text(copy.bestBeforeHint) },
-        placeholder = { Text(LocalDate.now().plusDays(7).toString()) },
-        singleLine = true,
-        trailingIcon = {
-            IconButton(onClick = { showPicker = true }) {
-                Icon(Icons.Default.CalendarMonth, contentDescription = copy.pickDate, tint = SageGreen)
+    Column(modifier = Modifier.fillMaxWidth()) {
+        OutlinedTextField(
+            value = expiry,
+            onValueChange = onExpiry,
+            label = { Text(copy.bestBefore) },
+            supportingText = { Text(copy.bestBeforeHint) },
+            placeholder = { Text(LocalDate.now().plusDays(7).toString()) },
+            singleLine = true,
+            trailingIcon = {
+                IconButton(onClick = { showPicker = true }) {
+                    Icon(Icons.Default.CalendarMonth, contentDescription = copy.pickDate, tint = SageGreen)
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        // Typing a date by hand is slow on a phone; the common cases are one tap.
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+        ) {
+            TextButton(onClick = { onExpiry(quickExpiryDate(3)) }) { Text(copy.inThreeDays, color = SageGreen, fontSize = 13.sp) }
+            TextButton(onClick = { onExpiry(quickExpiryDate(7)) }) { Text(copy.inOneWeek, color = SageGreen, fontSize = 13.sp) }
+            TextButton(onClick = { onExpiry(quickExpiryDate(30)) }) { Text(copy.inOneMonth, color = SageGreen, fontSize = 13.sp) }
+            if (expiry.isNotBlank()) {
+                TextButton(onClick = { onExpiry("") }) { Text(copy.clearDate, color = MutedGreen, fontSize = 13.sp) }
             }
-        },
-        modifier = Modifier.fillMaxWidth(),
-    )
+        }
+    }
     if (showPicker) {
         val initialMillis = remember(expiry) {
             runCatching { LocalDate.parse(expiry.trim()) }

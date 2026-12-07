@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -61,16 +62,23 @@ import com.gardemanger.app.expiryLabel
 import com.gardemanger.app.isExpiringSoon
 import com.gardemanger.app.isOutOfStock
 import com.gardemanger.app.isUrgentExpiry
-import com.gardemanger.app.localizedName
-import com.gardemanger.app.matchesInventorySearch
+import com.gardemanger.app.ui.theme.SageGreen
+import com.gardemanger.app.ui.theme.SoftCream
 import com.gardemanger.app.ui.theme.Ink
 import com.gardemanger.app.ui.theme.MutedGreen
 import com.gardemanger.app.ui.theme.PaleSage
-import com.gardemanger.app.ui.theme.SageGreen
 import com.gardemanger.app.ui.theme.SoftGold
+import com.gardemanger.app.ui.theme.Clay
+import com.gardemanger.app.ui.theme.OnAccent
+import com.gardemanger.app.ui.theme.HeroEyebrow
+import com.gardemanger.app.ui.theme.HeroBody
+import com.gardemanger.app.localizedName
+import com.gardemanger.app.matchesInventorySearch
+import com.gardemanger.app.outOfStockItems
+import com.gardemanger.app.catalog.unitLabel
 import java.time.LocalDate
 
-private val Clay = Color(0xFF9A4E36)
+
 
 @Composable
 internal fun HomeScreen(
@@ -92,13 +100,13 @@ internal fun HomeScreen(
         item {
             Card(shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = SageGreen), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(22.dp)) {
-                    Text(copy.yourKitchen, color = Color(0xFFDCE8D8), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
+                    Text(copy.yourKitchen, color = HeroEyebrow, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
                     Spacer(Modifier.height(12.dp))
-                    Text(copy.hero, color = Color.White, fontSize = 27.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold)
+                    Text(copy.hero, color = OnAccent, fontSize = 27.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(10.dp))
-                    Text(copy.heroBody, color = Color(0xFFEAF0E7), fontSize = 14.sp, lineHeight = 20.sp)
+                    Text(copy.heroBody, color = HeroBody, fontSize = 14.sp, lineHeight = 20.sp)
                     Spacer(Modifier.height(18.dp))
-                    Button(onClick = onAdd, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = SageGreen), shape = RoundedCornerShape(14.dp)) {
+                    Button(onClick = onAdd, colors = ButtonDefaults.buttonColors(containerColor = SoftCream, contentColor = SageGreen), shape = RoundedCornerShape(14.dp)) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(copy.addFood, fontWeight = FontWeight.SemiBold)
@@ -145,16 +153,20 @@ internal fun InventoryScreen(
     onEdit: (FoodItem) -> Unit,
     onConsume: (FoodItem) -> Unit,
     onAddToShopping: (FoodItem) -> Unit,
+    onAddMissingToShopping: (List<FoodItem>) -> Unit,
     onScan: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var onlyUseSoon by remember { mutableStateOf(false) }
     var hideUsed by remember { mutableStateOf(false) }
+    var locationFilter by remember { mutableStateOf<String?>(null) }
+    val outOfStock = outOfStockItems(items)
     val visibleItems = items.filter { item ->
         matchesInventorySearch(item, searchQuery) &&
             (!onlyUseSoon || isExpiringSoon(item)) &&
-            (!hideUsed || !item.isConsumed)
+            (!hideUsed || !item.isConsumed) &&
+            (locationFilter == null || item.location == locationFilter)
     }
     Column(modifier = modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Spacer(Modifier.height(18.dp))
@@ -177,6 +189,23 @@ internal fun InventoryScreen(
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
+                selected = locationFilter == null,
+                onClick = { locationFilter = null },
+                label = { Text(copy.allLocations) },
+                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = PaleSage, selectedLabelColor = SageGreen),
+            )
+            StorageLocation.all.forEach { location ->
+                FilterChip(
+                    selected = locationFilter == location,
+                    onClick = { locationFilter = if (locationFilter == location) null else location },
+                    label = { Text(StorageLocation.label(location, copy.french)) },
+                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = PaleSage, selectedLabelColor = SageGreen),
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
                 selected = onlyUseSoon,
                 onClick = { onlyUseSoon = !onlyUseSoon },
                 label = { Text(copy.filterUseSoon) },
@@ -188,6 +217,15 @@ internal fun InventoryScreen(
                 label = { Text(copy.filterHideUsed) },
                 colors = FilterChipDefaults.filterChipColors(selectedContainerColor = PaleSage, selectedLabelColor = SageGreen),
             )
+            if (outOfStock.isNotEmpty()) {
+                TextButton(
+                    onClick = { onAddMissingToShopping(outOfStock) },
+                    colors = ButtonDefaults.textButtonColors(containerColor = PaleSage),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(copy.addOutOfStock(outOfStock.size), color = SageGreen, fontWeight = FontWeight.SemiBold)
+                }
+            }
         }
         Spacer(Modifier.height(12.dp))
         if (items.isEmpty()) {
@@ -234,7 +272,7 @@ internal fun FoodItemCard(
     val outOfStock = isOutOfStock(item.quantity)
     val expiry = expiryLabel(item.expiryDate, item.isConsumed, french)
     val urgent = isUrgentExpiry(item)
-    Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+    Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = SoftCream), modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(start = 15.dp, top = 14.dp, bottom = 14.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(PaleSage), contentAlignment = Alignment.Center) {
                 ProductGlyph(product, item.name, item.category, Modifier.fillMaxSize())
@@ -244,7 +282,7 @@ internal fun FoodItemCard(
                 Text(label + if (item.isConsumed) if (french) " · Utilisé" else " · Used" else "", color = if (item.isConsumed) MutedGreen else Ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                 Text(
                     buildString {
-                        append(if (outOfStock) copy.outOfStock else "${item.quantity} ${item.unit}")
+                        append(if (outOfStock) copy.outOfStock else "${item.quantity} ${unitLabel(item.unit, french)}")
                         append(" · ")
                         append(StorageLocation.label(item.location, french))
                         append(" · ")
@@ -310,7 +348,7 @@ internal fun ShoppingScreen(
         Spacer(Modifier.height(4.dp))
         Text(if (items.isEmpty()) copy.shoppingEmptyHint else copy.remaining(remaining), color = MutedGreen, fontSize = 13.sp)
         Spacer(Modifier.height(18.dp))
-        Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+        Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = SoftCream), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(12.dp)) {
                 OutlinedTextField(
                     value = query,
@@ -402,7 +440,7 @@ internal fun ShoppingScreen(
             ) {
                 items(items, key = { it.id }) { item ->
                     val product = GroceryCatalog.find(item.catalogProductId, item.name)
-                    Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+                    Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = SoftCream), modifier = Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = item.isChecked, onCheckedChange = { onToggle(item) })
                             Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(PaleSage), contentAlignment = Alignment.Center) {
@@ -431,7 +469,7 @@ internal fun ShoppingScreen(
 
 @Composable
 internal fun EmptyState(emoji: String, title: String, description: String, modifier: Modifier = Modifier) {
-    Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color.White), modifier = modifier.fillMaxWidth()) {
+    Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = SoftCream), modifier = modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.size(64.dp).clip(CircleShape).background(PaleSage), contentAlignment = Alignment.Center) { Text(emoji, fontSize = 30.sp) }
             Spacer(Modifier.height(12.dp))

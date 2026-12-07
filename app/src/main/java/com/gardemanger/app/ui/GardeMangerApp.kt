@@ -45,7 +45,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gardemanger.app.LANGUAGE_AUTO
 import com.gardemanger.app.KEY_LEGACY_RECIPE_NOTICE
+import com.gardemanger.app.KEY_LANGUAGE
 import com.gardemanger.app.KEY_NOTIFICATIONS_ASKED
 import com.gardemanger.app.KEY_PRIVACY_ACCEPTED
 import com.gardemanger.app.PREFS_NAME
@@ -56,27 +58,34 @@ import com.gardemanger.app.recipes.favoriteKey
 import com.gardemanger.app.recipes.importLegacyFavorites
 import com.gardemanger.app.recipes.toRecipe
 import com.gardemanger.app.recipes.toggleFavorite
+import com.gardemanger.app.resolveFrench
+import com.gardemanger.app.storedLanguage
 import com.gardemanger.app.catalog.GroceryCatalog
 import com.gardemanger.app.data.FoodItem
 import com.gardemanger.app.data.FridgeDatabase
 import com.gardemanger.app.data.ShoppingItem
 import com.gardemanger.app.isAlreadyOnShoppingList
+import com.gardemanger.app.missingIngredients
 import com.gardemanger.app.planScanMerge
+import com.gardemanger.app.planShoppingAdds
 import androidx.room.withTransaction
 import com.gardemanger.app.isOutOfStock
 import com.gardemanger.app.isPrivacyAccepted
-import com.gardemanger.app.localizedName
-import com.gardemanger.app.recipes.RecipeViewModel
 import com.gardemanger.app.ui.theme.Cream
+import com.gardemanger.app.ui.theme.SoftCream
 import com.gardemanger.app.ui.theme.Ink
 import com.gardemanger.app.ui.theme.MutedGreen
+import com.gardemanger.app.localizedName
+import com.gardemanger.app.recipes.RecipeViewModel
 import kotlinx.coroutines.launch
 
 @Composable
 internal fun GardeMangerRoot() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE) }
-    val french = usesFrench()
+    // Language lives in state so a change in Settings re-renders every screen at once.
+    var language by remember { mutableStateOf(storedLanguage(prefs)) }
+    val french = resolveFrench(language)
     val copy = remember(french) { Copy(french) }
     var accepted by remember {
         mutableStateOf(isPrivacyAccepted(prefs.getBoolean(KEY_PRIVACY_ACCEPTED, false), prefs.getBoolean(KEY_LEGACY_RECIPE_NOTICE, false)))
@@ -89,13 +98,24 @@ internal fun GardeMangerRoot() {
             }
         }
     } else {
-        GardeMangerApp(copy)
+        GardeMangerApp(
+            copy = copy,
+            language = language,
+            onLanguageChange = { chosen ->
+                prefs.edit().putString(KEY_LANGUAGE, chosen).apply()
+                language = chosen
+            },
+        )
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun GardeMangerApp(copy: Copy) {
+private fun GardeMangerApp(
+    copy: Copy,
+    language: String,
+    onLanguageChange: (String) -> Unit,
+) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE) }
     val database = remember { FridgeDatabase.getInstance(context) }
@@ -150,7 +170,7 @@ private fun GardeMangerApp(copy: Copy) {
                 },
                 actions = {
                     IconButton(onClick = { showSettings = true }, modifier = Modifier.padding(end = 8.dp)) {
-                        Surface(shape = CircleShape, color = Color.White) {
+                        Surface(shape = CircleShape, color = SoftCream) {
                             Icon(Icons.Default.Settings, contentDescription = copy.settings, tint = Ink, modifier = Modifier.padding(10.dp).size(22.dp))
                         }
                     }
@@ -159,7 +179,7 @@ private fun GardeMangerApp(copy: Copy) {
             )
         },
         bottomBar = {
-            NavigationBar(containerColor = Color.White) {
+            NavigationBar(containerColor = SoftCream) {
                 val labels = listOf(copy.home, copy.inventory, copy.shopping, copy.recipes, copy.favorites)
                 val icons = listOf(Icons.Default.Kitchen, Icons.Default.Search, Icons.Default.Checklist, Icons.AutoMirrored.Filled.MenuBook, Icons.Default.Favorite)
                 labels.forEachIndexed { index, label ->
@@ -207,6 +227,16 @@ private fun GardeMangerApp(copy: Copy) {
                         }
                     }
                 },
+                onAddMissingToShopping = { missing ->
+                    scope.launch {
+                        val names = missing.map { it.localizedName(french) }
+                        val plan = planShoppingAdds(names, shoppingDao.getAllNow())
+                        plan.toAdd.forEach { name ->
+                            shoppingDao.insert(ShoppingItem(name = name, quantity = "1", catalogProductId = GroceryCatalog.find(null, name)?.id))
+                        }
+                        snackbar.showSnackbar(copy.shoppingAddResult(plan.toAdd.size, plan.skipped))
+                    }
+                },
                 modifier = contentModifier,
             )
             2 -> ShoppingScreen(
@@ -233,6 +263,16 @@ private fun GardeMangerApp(copy: Copy) {
                 recipeViewModel,
                 favoriteKeys,
                 onToggleFavorite = { recipe -> scope.launch { toggleFavorite(favoriteDao, recipe) } },
+                onAddMissing = { recipe ->
+                    scope.launch {
+                        val names = missingIngredients(recipe).map { it.name }
+                        val plan = planShoppingAdds(names, shoppingDao.getAllNow())
+                        plan.toAdd.forEach { name ->
+                            shoppingDao.insert(ShoppingItem(name = name, quantity = "1", catalogProductId = GroceryCatalog.find(null, name)?.id))
+                        }
+                        snackbar.showSnackbar(copy.shoppingAddResult(plan.toAdd.size, plan.skipped))
+                    }
+                },
                 contentModifier,
             )
             else -> FavoritesScreen(
@@ -244,7 +284,7 @@ private fun GardeMangerApp(copy: Copy) {
         }
     }
 
-    if (showSettings) SettingsDialog(copy) { showSettings = false }
+    if (showSettings) SettingsDialog(copy, language, onLanguageChange, onDismiss = { showSettings = false })
     if (showScan) {
         ScanInventoryDialog(
             copy = copy,

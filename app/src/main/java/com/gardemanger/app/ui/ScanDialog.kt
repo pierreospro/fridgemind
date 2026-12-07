@@ -46,13 +46,14 @@ import com.gardemanger.app.scan.HttpScanApi
 import com.gardemanger.app.scan.ScannedDraft
 import com.gardemanger.app.scan.decodeScanBitmap
 import com.gardemanger.app.scan.encodeScanJpeg
-import com.gardemanger.app.scan.parseScanResponse
-import com.gardemanger.app.scan.toFoodItem
+import com.gardemanger.app.ui.theme.SageGreen
 import com.gardemanger.app.ui.theme.Cream
 import com.gardemanger.app.ui.theme.Ink
 import com.gardemanger.app.ui.theme.MutedGreen
 import com.gardemanger.app.ui.theme.PaleSage
-import com.gardemanger.app.ui.theme.SageGreen
+import com.gardemanger.app.ui.theme.Clay
+import com.gardemanger.app.scan.parseScanResponse
+import com.gardemanger.app.scan.toFoodItem
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -191,7 +192,7 @@ internal fun ScanInventoryDialog(
                     androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
                     Text(copy.choosePhoto)
                 }
-                if (error != null) Text(error!!, color = Color(0xFF9A4E36), fontSize = 12.sp)
+                if (error != null) Text(error!!, color = Clay, fontSize = 12.sp)
                 if (drafts.isNotEmpty()) {
                     Text(copy.scanReview, color = Ink, fontWeight = FontWeight.SemiBold)
                     Column(Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {

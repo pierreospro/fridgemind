@@ -27,17 +27,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.gardemanger.app.recipes.GeneratedRecipe
+import com.gardemanger.app.ui.theme.SageGreen
+import com.gardemanger.app.ui.theme.SoftCream
 import com.gardemanger.app.ui.theme.Ink
 import com.gardemanger.app.ui.theme.MutedGreen
-import com.gardemanger.app.ui.theme.SageGreen
+import com.gardemanger.app.ui.theme.HeartRed
+import androidx.compose.ui.unit.sp
+import com.gardemanger.app.recipes.GeneratedRecipe
 
 @Composable
 internal fun FavoritesScreen(
     favorites: List<GeneratedRecipe>,
     copy: Copy,
     onRemove: (GeneratedRecipe) -> Unit,
+    onAddMissing: ((GeneratedRecipe) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var open by remember { mutableStateOf<GeneratedRecipe?>(null) }
@@ -51,7 +54,7 @@ internal fun FavoritesScreen(
                 items(favorites, key = { "${it.title}-${it.steps.size}" }) { recipe ->
                     Card(
                         shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        colors = CardDefaults.cardColors(containerColor = SoftCream),
                         modifier = Modifier.fillMaxWidth().clickable { open = recipe },
                     ) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -62,7 +65,7 @@ internal fun FavoritesScreen(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(copy.savedFavorite, color = SageGreen, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                                 IconButton(onClick = { onRemove(recipe) }) {
-                                    Icon(Icons.Default.Favorite, contentDescription = copy.removeFavorite, tint = Color(0xFFC45454))
+                                    Icon(Icons.Default.Favorite, contentDescription = copy.removeFavorite, tint = HeartRed)
                                 }
                             }
                         }
@@ -71,5 +74,7 @@ internal fun FavoritesScreen(
             }
         }
     }
-    open?.let { recipe -> RecipeDetailDialog(recipe, copy) { open = null } }
+    open?.let { recipe ->
+        RecipeDetailDialog(recipe, copy, onDismiss = { open = null })
+    }
 }

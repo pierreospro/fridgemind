@@ -58,7 +58,7 @@ internal class Copy(val french: Boolean) {
     )
 
     val inventoryTitle = t("Your inventory", "Votre inventaire")
-    fun savedCount(count: Int) = if (french) "$count articles sur cet appareil" else "$count items saved on this device"
+    fun savedCount(count: Int) = if (french) "$count article${if (count == 1) "" else "s"} sur cet appareil" else "$count item${if (count == 1) "" else "s"} saved on this device"
     val searchInventory = t("Search food, category or location", "Rechercher un aliment, une catégorie ou un lieu")
     val emptyInventoryTitle = t("Your inventory is empty", "Votre inventaire est vide")
     val emptyInventoryBody = t(
@@ -67,6 +67,17 @@ internal class Copy(val french: Boolean) {
     )
     val noMatchTitle = t("No matching food", "Aucun aliment")
     val noMatchBody = t("Try another name, category or storage location.", "Essayez un autre nom, une catégorie ou un lieu.")
+    val allLocations = t("All", "Tout")
+    fun addOutOfStock(count: Int) = if (french) {
+        "Ajouter les $count manquants"
+    } else {
+        "Add $count missing"
+    }
+
+    val language = t("Language", "Langue")
+    val languageAuto = t("Device language", "Langue de l'appareil")
+    val languageEnglish = t("English", "English")
+    val languageFrench = t("Français", "Français")
 
     val shoppingTitle = t("Shopping list", "Liste de courses")
     val shoppingEmptyHint = t("Plan your next shop, one item at a time.", "Préparez les courses, un article à la fois.")
@@ -76,6 +87,28 @@ internal class Copy(val french: Boolean) {
     fun addCustom(name: String) = if (french) "Ajouter « $name »" else "Add \"$name\""
     val listReady = t("Your list is ready", "Votre liste est prête")
     val listReadyBody = t("Add the things you need. Tick them off as you shop.", "Ajoutez ce qu'il vous faut. Cochez au fur et à mesure.")
+    fun shoppingAddResult(added: Int, skipped: Int) = when {
+        added == 0 && skipped > 0 -> if (french) "Déjà sur la liste de courses" else "Already on your shopping list"
+        skipped == 0 -> if (french) {
+            "$added article${if (added == 1) "" else "s"} ajouté${if (added == 1) "" else "s"} à la liste"
+        } else {
+            "$added item${if (added == 1) "" else "s"} added to your list"
+        }
+        else -> if (french) {
+            "$added ajouté${if (added == 1) "" else "s"}, $skipped déjà présent${if (skipped == 1) "" else "s"}"
+        } else {
+            "$added added, $skipped already on your list"
+        }
+    }
+    fun addMissingToShopping(count: Int) = if (french) {
+        if (count == 1) "Ajouter l'ingrédient manquant" else "Ajouter les $count ingrédients manquants"
+    } else {
+        if (count == 1) "Add the missing ingredient to the list" else "Add $count missing ingredients to the list"
+    }
+    val inThreeDays = t("+3 days", "+3 j")
+    val inOneWeek = t("+1 week", "+1 sem.")
+    val inOneMonth = t("+1 month", "+1 mois")
+    val clearDate = t("Clear date", "Effacer la date")
 
     val cookTitle = t("Cook with what you have", "Cuisiner avec ce que vous avez")
     val cookSubtitle = t(
@@ -138,7 +171,7 @@ internal class Copy(val french: Boolean) {
     )
     val inKitchen = t("IN YOUR KITCHEN", "DANS LA CUISINE")
     val useSoon = t("USE SOON", "À UTILISER")
-    fun items(count: Int) = if (french) "$count articles" else "$count items"
+    fun items(count: Int) = if (french) "$count article${if (count == 1) "" else "s"}" else "$count item${if (count == 1) "" else "s"}"
     val startFridge = t("Start with your fridge", "Commencez par le frigo")
     val across = t("Across your fridge and pantry", "Frigo, congélateur et placard")
     val nothingUrgent = t("Nothing urgent right now", "Rien d'urgent pour le moment")

@@ -105,6 +105,45 @@ internal fun sumQuantities(left: String, right: String): String? {
     return if (rounded % 1.0 == 0.0) rounded.toLong().toString() else rounded.toString()
 }
 
+internal fun filterInventory(
+    items: List<FoodItem>,
+    query: String,
+    onlyUseSoon: Boolean,
+    hideUsed: Boolean,
+    location: String?,
+    today: LocalDate = LocalDate.now(),
+): List<FoodItem> = items.filter { item ->
+    matchesInventorySearch(item, query) &&
+        (!onlyUseSoon || isExpiringSoon(item, today)) &&
+        (!hideUsed || !item.isConsumed) &&
+        (location == null || item.location == location)
+}
+
+internal fun outOfStockItems(items: List<FoodItem>): List<FoodItem> =
+    items.filter { !it.isConsumed && isOutOfStock(it.quantity) }
+
+internal fun missingIngredients(recipe: com.gardemanger.app.recipes.GeneratedRecipe): List<com.gardemanger.app.recipes.RecipeIngredient> =
+    recipe.ingredients.filter { !it.fromInventory && it.name.isNotBlank() }
+
+internal data class ShoppingAddPlan(val toAdd: List<String>, val skipped: Int)
+
+internal fun planShoppingAdds(names: List<String>, existing: List<ShoppingItem>): ShoppingAddPlan {
+    val toAdd = mutableListOf<String>()
+    var skipped = 0
+    for (name in names) {
+        if (isAlreadyOnShoppingList(existing, null, name) ||
+            toAdd.any { isAlreadyOnShoppingList(listOf(ShoppingItem(name = it)), null, name) }) {
+            skipped += 1
+        } else {
+            toAdd += name
+        }
+    }
+    return ShoppingAddPlan(toAdd = toAdd, skipped = skipped)
+}
+
+internal fun quickExpiryDate(days: Long, today: LocalDate = LocalDate.now()): String =
+    today.plusDays(days).toString()
+
 private fun sameFood(left: FoodItem, catalogProductId: String?, name: String): Boolean {
     val wantedId = catalogProductId ?: GroceryCatalog.find(null, name)?.id
     val itemId = left.catalogProductId ?: GroceryCatalog.find(null, left.name)?.id
