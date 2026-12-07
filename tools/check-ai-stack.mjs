@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// FridgeMind AI stack doctor.
+// Garde-Manger AI stack doctor.
 // Verifies, in order: .env config, the AI provider (list models, text probe,
-// vision probe), and optionally a running FridgeMind API (health, recipes, scan).
+// vision probe), and optionally a running Garde-Manger API (health, recipes, scan).
 //
 //   node tools/check-ai-stack.mjs                 # provider checks only
 //   node tools/check-ai-stack.mjs --api http://127.0.0.1:10000   # plus backend
@@ -126,7 +126,7 @@ function contentText(message) {
   return "";
 }
 
-console.log("FridgeMind AI stack check\n");
+console.log("Garde-Manger AI stack check\n");
 
 console.log("[1] Configuration");
 if (providerName === "groq") ok("GROQ_API_KEY set (preferred provider)", providerBase);
@@ -200,7 +200,7 @@ if (providerKey) {
 }
 
 if (apiBase) {
-  console.log(`\n[5] FridgeMind API at ${apiBase}`);
+  console.log(`\n[5] Garde-Manger API at ${apiBase}`);
   const appToken = (process.env.FRIDGEMIND_APP_TOKEN || "").trim();
   const tokenHeaders = appToken ? { "X-FridgeMind-Token": appToken } : {};
   try {
@@ -236,7 +236,7 @@ if (apiBase) {
     bad("POST /api/scan failed", error.message);
   }
 } else {
-  console.log("\n[5] FridgeMind API: skipped (pass --api http://127.0.0.1:10000 to include it)");
+  console.log("\n[5] Garde-Manger API: skipped (pass --api http://127.0.0.1:10000 to include it)");
 }
 
 console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) failed.`);

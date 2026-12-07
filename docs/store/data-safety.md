@@ -67,12 +67,12 @@ Si, le jour de la saisie, Play considère qu'un champ libre « végétarien / al
 
 L'écran Inventaire affiche **Generate photo** ou **Refresh photo**. Un appui envoie `productName` et `category` en HTTPS vers `/api/product-image`. Cela ne dépend pas d'une demande de recettes.
 
-Ce n'est pas une fonction à présenter sur la fiche. Côté serveur, l'image n'est générée que si `OPENROUTER_IMAGE_MODEL` est défini. Sinon le serveur répond 503 et n'appelle pas OpenRouter. **La donnée a quand même quitté le téléphone** et atteint le serveur FridgeMind.
+Ce n'est pas une fonction à présenter sur la fiche. Côté serveur, l'image n'est générée que si `OPENROUTER_IMAGE_MODEL` est défini. Sinon le serveur répond 503 et n'appelle pas OpenRouter. **La donnée a quand même quitté le téléphone** et atteint le serveur Garde-Manger.
 
 | Case Play | Réponse |
 | --- | --- |
 | Collected | Yes, à l'appui sur le bouton |
-| Shared | Yes si `OPENROUTER_IMAGE_MODEL` est défini en production, parce que le serveur transmet alors le nom et la catégorie à l'API d'images OpenRouter. No pour le fournisseur d'images si cette variable est absente : la requête s'arrête sur le serveur FridgeMind. **À vérifier sur le serveur de production avant de cocher.** En attendant, la réponse prudente est Yes. |
+| Shared | Yes si `OPENROUTER_IMAGE_MODEL` est défini en production, parce que le serveur transmet alors le nom et la catégorie à l'API d'images OpenRouter. No pour le fournisseur d'images si cette variable est absente : la requête s'arrête sur le serveur Garde-Manger. **À vérifier sur le serveur de production avant de cocher.** En attendant, la réponse prudente est Yes. |
 | Ephemeral | No |
 | Optional | Yes |
 | Purpose | App functionality |
@@ -88,7 +88,7 @@ Ce chemin **Generate photo / Refresh photo** n'envoie toujours que le nom et la 
 | Sans DSN | Ne pas déclarer les journaux de plantage. |
 | Avec DSN | **Collected : Yes.** Purpose : Analytics (diagnostic de plantage, pas de publicité). Optional : No. L'application ne propose pas de réglage pour refuser l'envoi. Ephemeral : No. Shared : No au sens Play, si Sentry ne fait que traiter ces rapports pour le développeur. Le confirmer dans le contrat Sentry avant de cocher No. |
 
-Réglages dans `FridgeMindApplication` : pas de `sendDefaultPii` (le défaut du SDK reste false tant que `dataCollection` n'est pas configuré, et il ne l'est pas), `tracesSampleRate` non activé, suivi de session automatique désactivé, captures d'écran de plantage désactivées. Le code de l'application n'attache pas le corps des requêtes recettes à Sentry.
+Réglages dans `Garde-MangerApplication` : pas de `sendDefaultPii` (le défaut du SDK reste false tant que `dataCollection` n'est pas configuré, et il ne l'est pas), `tracesSampleRate` non activé, suivi de session automatique désactivé, captures d'écran de plantage désactivées. Le code de l'application n'attache pas le corps des requêtes recettes à Sentry.
 
 ### 5. Device or other IDs — même condition que le DSN
 
@@ -110,7 +110,7 @@ Ce qui part :
 
 Le fichier temporaire reste dans le cache de l'application et est supprimé à la fin de l'analyse. La photo n'est pas enregistrée dans l'inventaire. Rien n'est ajouté à l'inventaire tant que l'utilisateur n'a pas relu les suggestions, éventuellement retiré des lignes, et confirmé.
 
-Le serveur FridgeMind n'est pas conçu pour stocker la photo dans un compte ou une base. Il la transmet, avec une courte instruction, au fournisseur d'IA de vision configuré (`FREELLMAPI_API_KEY` / `FREELLMAPI_BASE_URL` / `FREELLMAPI_VISION_MODEL`, ou à défaut `OPENROUTER_API_KEY` et `https://openrouter.ai/api/v1`). Ce fournisseur peut router la requête vers un modèle tiers. Les journaux applicatifs de `api/scan.js` notent des erreurs techniques (statut, message d'erreur), pas la photo elle-même.
+Le serveur Garde-Manger n'est pas conçu pour stocker la photo dans un compte ou une base. Il la transmet, avec une courte instruction, au fournisseur d'IA de vision configuré (`FREELLMAPI_API_KEY` / `FREELLMAPI_BASE_URL` / `FREELLMAPI_VISION_MODEL`, ou à défaut `OPENROUTER_API_KEY` et `https://openrouter.ai/api/v1`). Ce fournisseur peut router la requête vers un modèle tiers. Les journaux applicatifs de `api/scan.js` notent des erreurs techniques (statut, message d'erreur), pas la photo elle-même.
 
 | Case Play | Réponse |
 | --- | --- |
@@ -141,9 +141,9 @@ Constaté dans le code et dans les pages publiques d'OpenRouter le 12 novembre 2
 
 **Réponse recommandée : Yes, data is shared**, avec le fournisseur d'IA configuré (FreeLLMAPI ou OpenRouter) et le fournisseur de modèle qui traite la requête, pour App functionality. Ce n'est pas une vente, et ce n'est pas pour la publicité.
 
-Ne pas répondre « processed ephemerally ». Ne pas écrire « conservé 30 jours » comme si c'était la durée FridgeMind : 30 jours est une durée publiée par certains fournisseurs, pas une durée garantie par ce code. Le fournisseur effectif n'est pas fixé dans le dépôt.
+Ne pas répondre « processed ephemerally ». Ne pas écrire « conservé 30 jours » comme si c'était la durée Garde-Manger : 30 jours est une durée publiée par certains fournisseurs, pas une durée garantie par ce code. Le fournisseur effectif n'est pas fixé dans le dépôt.
 
-Le serveur FridgeMind ne écrit pas l'inventaire dans une base. Les journaux applicatifs de `api/recipes.js`, `api/product-image.js` et `api/scan.js` enregistrent des erreurs techniques (statut HTTP, code d'erreur, éventuellement un message ou une raison de fin), pas la liste d'ingrédients ni la photo. Les journaux de la plateforme d'hébergement n'ont pas été inspectés.
+Le serveur Garde-Manger ne écrit pas l'inventaire dans une base. Les journaux applicatifs de `api/recipes.js`, `api/product-image.js` et `api/scan.js` enregistrent des erreurs techniques (statut HTTP, code d'erreur, éventuellement un message ou une raison de fin), pas la liste d'ingrédients ni la photo. Les journaux de la plateforme d'hébergement n'ont pas été inspectés.
 
 ## Chiffrement
 

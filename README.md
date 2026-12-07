@@ -1,6 +1,6 @@
-# FridgeMind — Android
+# Garde-Manger — Android
 
-FridgeMind is a native Android app to help people track food at home, reduce waste, manage expiry dates, maintain a shopping list, and discover recipes from ingredients they already have.
+Garde-Manger is a native Android app to help people track food at home, reduce waste, manage expiry dates, maintain a shopping list, and discover recipes from ingredients they already have.
 
 ## Product principles
 - Native Android: Kotlin + Jetpack Compose + Material 3
@@ -56,7 +56,7 @@ The Sentry Gradle plugin is not applied. Uploading ProGuard mapping files would 
 Firebase Crashlytics is an alternative. It needs a Firebase project and a `google-services.json` on the build machine. Do not commit that file if you treat the Firebase config as private, and it is a heavier setup than a DSN injected at build time. This project uses Sentry so the app still compiles and runs with crash reporting off when no DSN is present.
 
 ## AI stack and the check script
-Provider priority in the API: **Groq** (when `GROQ_API_KEY` is set), then FreeLLMAPI, then OpenRouter. The phone only ever talks to the FridgeMind API; provider keys stay server-side.
+Provider priority in the API: **Groq** (when `GROQ_API_KEY` is set), then FreeLLMAPI, then OpenRouter. The phone only ever talks to the Garde-Manger API; provider keys stay server-side.
 
 Groq is the simplest path: a hosted OpenAI-compatible API, one key from https://console.groq.com/keys, nothing to install. The built-in default for both recipes and vision scanning is `qwen/qwen3.8-27b`, verified 2026-12-02 against a live key (JSON mode and image inputs confirmed). Override with `GROQ_RECIPE_MODEL` / `GROQ_VISION_MODEL`.
 

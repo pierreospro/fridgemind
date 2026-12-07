@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "FridgeMind"
+rootProject.name = "Garde-Manger"
 include(":app")

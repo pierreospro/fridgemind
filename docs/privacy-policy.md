@@ -1,4 +1,4 @@
-# FridgeMind privacy policy / Politique de confidentialité
+# Garde-Manger privacy policy / Politique de confidentialité
 
 Last updated / Dernière mise à jour: 23 November 2026 / 23 novembre 2026
 
@@ -8,30 +8,30 @@ The public page for the Play listing and the in-app link is the HTML version of 
 
 # English
 
-FridgeMind is an Android app that helps you track food at home, keep a shopping list, and ask for recipe ideas. You can also scan a receipt or a product photo to suggest items for your inventory. There is no account. This policy says what stays on your device and what is sent when you use the AI features.
+Garde-Manger is an Android app that helps you track food at home, keep a shopping list, and ask for recipe ideas. You can also scan a receipt or a product photo to suggest items for your inventory. There is no account. This policy says what stays on your device and what is sent when you use the AI features.
 
 ## Who publishes the app
 
-FridgeMind is published by Pierre Quillet, trading as Seinely, 25 Boulevard de l'Yser, 76000 Rouen, France. The Android application id is `com.fridgemind.app`. Recipe, scan and image requests go to the FridgeMind backend at `https://fridgemind-api.34-155-135-153.sslip.io`. Contact: `contact@seinely.com`.
+Garde-Manger is published by Pierre Quillet, trading as Seinely, 25 Boulevard de l'Yser, 76000 Rouen, France. The Android application id is `com.gardemanger.app`. Recipe, scan and image requests go to the Garde-Manger backend at `https://fridgemind-api.34-155-135-153.sslip.io`. Contact: `contact@seinely.com`.
 
 ## Data stored on your device
 
 The following stays in the app's private storage on your phone:
 
 - **Inventory:** food name, quantity, unit, category, storage location (the labels in the app are Fridge, Freezer, and Pantry), expiry date if you enter one, whether you marked the item as used, when it was added, and, if you generate one, the file name of a product image.
-- **Shopping list:** item name, quantity, whether it is checked, and when it was added. The shopping list is not sent to the FridgeMind server.
+- **Shopping list:** item name, quantity, whether it is checked, and when it was added. The shopping list is not sent to the Garde-Manger server.
 - **Generated product images**, saved as files in the app's private storage.
 - **A flag** remembering that you have already accepted the privacy notice shown when you first open the app (or the older notice shown before the first recipe request).
 
 Dietary preferences typed on the Recipes screen are not saved in the on-device inventory. They are sent only as part of a recipe request.
 
-Android Auto Backup is turned off (`android:allowBackup="false"`). FridgeMind does not copy the inventory or shopping list into Android cloud backup. Uninstalling the app deletes this on-device data.
+Android Auto Backup is turned off (`android:allowBackup="false"`). Garde-Manger does not copy the inventory or shopping list into Android cloud backup. Uninstalling the app deletes this on-device data.
 
 The app requests Internet access. To scan a receipt or products with the camera, it also asks for the Camera permission when you tap **Take photo**. You can refuse that permission and still choose a photo with the system photo picker. The app does not request access to your full photo library, to contacts, or to location.
 
 ## Recipe requests
 
-When you tap **Generate recipes**, FridgeMind sends an HTTPS request to `https://fridgemind-api.34-155-135-153.sslip.io/api/recipes`. The message contains:
+When you tap **Generate recipes**, Garde-Manger sends an HTTPS request to `https://fridgemind-api.34-155-135-153.sslip.io/api/recipes`. The message contains:
 
 - the ingredients included in the request: name, quantity, unit, and expiry date when you have entered one;
 - the number of servings;
@@ -48,9 +48,9 @@ Before the first recipe request, the app explains this and links to this policy.
 
 Scanning is optional. You choose **Receipt** or **Products**, then take a photo with the camera or pick an existing photo with the system photo picker. The first time you open the app, a notice explains that a scan photo is sent in the same way as a recipe request, and it links to this policy.
 
-When you send a photo to be analyzed, FridgeMind resizes and re-encodes it as a JPEG on your device (the longest side is reduced to 1,600 pixels). That new file does not include the original photo's EXIF metadata, such as a location tag. The photo is kept only as a temporary file in the app's cache, and that file is deleted when the analysis finishes. The photo itself is not saved in your inventory.
+When you send a photo to be analyzed, Garde-Manger resizes and re-encodes it as a JPEG on your device (the longest side is reduced to 1,600 pixels). That new file does not include the original photo's EXIF metadata, such as a location tag. The photo is kept only as a temporary file in the app's cache, and that file is deleted when the analysis finishes. The photo itself is not saved in your inventory.
 
-FridgeMind then sends an HTTPS request to `https://fridgemind-api.34-155-135-153.sslip.io/api/scan`. The message contains:
+Garde-Manger then sends an HTTPS request to `https://fridgemind-api.34-155-135-153.sslip.io/api/scan`. The message contains:
 
 - a mode, either `receipt` or `products`;
 - the re-encoded JPEG photo, sent as Base64.
@@ -63,13 +63,13 @@ Nothing is added to your inventory until you review the suggestions, remove any 
 
 ## Optional product images
 
-If you tap **Generate photo** or **Refresh photo** on an inventory item, FridgeMind sends the product name and category over HTTPS to `https://fridgemind-api.34-155-135-153.sslip.io/api/product-image`. The backend forwards them to the configured image API, which returns an illustration. FridgeMind saves that illustration only on your device. This feature is not a scan: it does not upload a photo you took.
+If you tap **Generate photo** or **Refresh photo** on an inventory item, Garde-Manger sends the product name and category over HTTPS to `https://fridgemind-api.34-155-135-153.sslip.io/api/product-image`. The backend forwards them to the configured image API, which returns an illustration. Garde-Manger saves that illustration only on your device. This feature is not a scan: it does not upload a photo you took.
 
 ## Accounts, advertising, and selling data
 
-- FridgeMind has no account, sign-in, or user id.
-- FridgeMind does not show ads and does not include an advertising SDK.
-- FridgeMind does not sell your data and does not share it for advertising.
+- Garde-Manger has no account, sign-in, or user id.
+- Garde-Manger does not show ads and does not include an advertising SDK.
+- Garde-Manger does not sell your data and does not share it for advertising.
 
 ## Crash reports
 
@@ -83,7 +83,7 @@ Expiry dates are the dates you type in. They are indicative. They are a reminder
 
 ## Contact
 
-Questions about this policy or about data sent by FridgeMind can be sent to `contact@seinely.com`, Pierre Quillet, trading as Seinely, 25 Boulevard de l'Yser, 76000 Rouen, France.
+Questions about this policy or about data sent by Garde-Manger can be sent to `contact@seinely.com`, Pierre Quillet, trading as Seinely, 25 Boulevard de l'Yser, 76000 Rouen, France.
 
 ## Changes
 
@@ -93,30 +93,30 @@ If this policy changes, the date at the top will change. The notice in the app l
 
 # Français
 
-FridgeMind est une application Android pour suivre les aliments à la maison, tenir une liste de courses et demander des idées de recettes. Vous pouvez aussi scanner un ticket ou une photo de produits pour proposer des articles dans l'inventaire. Il n'y a pas de compte. Cette politique décrit ce qui reste sur l'appareil et ce qui est envoyé lorsque vous utilisez les fonctions d'IA.
+Garde-Manger est une application Android pour suivre les aliments à la maison, tenir une liste de courses et demander des idées de recettes. Vous pouvez aussi scanner un ticket ou une photo de produits pour proposer des articles dans l'inventaire. Il n'y a pas de compte. Cette politique décrit ce qui reste sur l'appareil et ce qui est envoyé lorsque vous utilisez les fonctions d'IA.
 
 ## Qui publie l'application
 
-FridgeMind est publiée par Pierre Quillet, sous le nom commercial Seinely, 25, boulevard de l'Yser, 76000 Rouen, France. L'identifiant d'application Android est `com.fridgemind.app`. Les demandes de recettes, de scan et d'images partent vers le serveur FridgeMind à l'adresse `https://fridgemind-api.34-155-135-153.sslip.io`. Contact : `contact@seinely.com`.
+Garde-Manger est publiée par Pierre Quillet, sous le nom commercial Seinely, 25, boulevard de l'Yser, 76000 Rouen, France. L'identifiant d'application Android est `com.gardemanger.app`. Les demandes de recettes, de scan et d'images partent vers le serveur Garde-Manger à l'adresse `https://fridgemind-api.34-155-135-153.sslip.io`. Contact : `contact@seinely.com`.
 
 ## Données conservées sur l'appareil
 
 Les éléments suivants restent dans le stockage privé de l'application, sur votre téléphone :
 
 - **Inventaire :** nom de l'aliment, quantité, unité, catégorie, lieu de stockage (les libellés dans l'application sont Fridge, Freezer et Pantry), date de péremption si vous en indiquez une, indication que l'aliment a été marqué comme consommé, date d'ajout, et, si vous en générez une, le nom du fichier de l'image du produit.
-- **Liste de courses :** nom, quantité, case cochée ou non, date d'ajout. La liste de courses n'est pas envoyée au serveur FridgeMind.
+- **Liste de courses :** nom, quantité, case cochée ou non, date d'ajout. La liste de courses n'est pas envoyée au serveur Garde-Manger.
 - **Images de produits générées**, enregistrées dans le stockage privé de l'application.
 - **Un indicateur** mémorisant que vous avez déjà accepté l'information de confidentialité affichée à la première ouverture de l'application (ou l'ancienne information affichée avant la première demande de recettes).
 
 Les préférences alimentaires saisies sur l'écran Recipes ne sont pas enregistrées dans l'inventaire de l'appareil. Elles ne sont envoyées que dans une demande de recettes.
 
-La sauvegarde automatique Android est désactivée (`android:allowBackup="false"`). FridgeMind ne copie pas l'inventaire ni la liste de courses vers une sauvegarde cloud Android. Désinstaller l'application supprime ces données de l'appareil.
+La sauvegarde automatique Android est désactivée (`android:allowBackup="false"`). Garde-Manger ne copie pas l'inventaire ni la liste de courses vers une sauvegarde cloud Android. Désinstaller l'application supprime ces données de l'appareil.
 
 L'application demande l'accès à Internet. Pour scanner un ticket ou des produits avec l'appareil photo, elle demande aussi l'autorisation d'utiliser l'appareil photo lorsque vous appuyez sur **Prendre une photo**. Vous pouvez refuser cette autorisation et quand même choisir une photo avec le sélecteur de photos du système. L'application ne demande pas l'accès à l'ensemble de votre galerie, ni aux contacts, ni à la localisation.
 
 ## Demandes de recettes
 
-Lorsque vous appuyez sur **Generate recipes**, FridgeMind envoie une requête en HTTPS à `https://fridgemind-api.34-155-135-153.sslip.io/api/recipes`. Le message contient :
+Lorsque vous appuyez sur **Generate recipes**, Garde-Manger envoie une requête en HTTPS à `https://fridgemind-api.34-155-135-153.sslip.io/api/recipes`. Le message contient :
 
 - les ingrédients inclus dans la demande : nom, quantité, unité, et date de péremption lorsque vous en avez saisi une ;
 - le nombre de portions ;
@@ -133,9 +133,9 @@ Avant la première demande de recettes, l'application explique cet envoi et renv
 
 Le scan est facultatif. Vous choisissez **Ticket** ou **Produits**, puis vous prenez une photo avec l'appareil ou vous en choisissez une avec le sélecteur de photos du système. Lors de la première ouverture de l'application, une information explique qu'une photo de scan est envoyée de la même façon qu'une demande de recettes, et renvoie vers cette politique.
 
-Lorsque vous envoyez une photo à analyser, FridgeMind la redimensionne et la réencode en JPEG sur l'appareil (le plus grand côté est réduit à 1 600 pixels). Ce nouveau fichier ne reprend pas les métadonnées EXIF de la photo d'origine, par exemple une balise de localisation. La photo n'est conservée que comme fichier temporaire dans le cache de l'application, et ce fichier est supprimé à la fin de l'analyse. La photo elle-même n'est pas enregistrée dans l'inventaire.
+Lorsque vous envoyez une photo à analyser, Garde-Manger la redimensionne et la réencode en JPEG sur l'appareil (le plus grand côté est réduit à 1 600 pixels). Ce nouveau fichier ne reprend pas les métadonnées EXIF de la photo d'origine, par exemple une balise de localisation. La photo n'est conservée que comme fichier temporaire dans le cache de l'application, et ce fichier est supprimé à la fin de l'analyse. La photo elle-même n'est pas enregistrée dans l'inventaire.
 
-FridgeMind envoie ensuite une requête en HTTPS à `https://fridgemind-api.34-155-135-153.sslip.io/api/scan`. Le message contient :
+Garde-Manger envoie ensuite une requête en HTTPS à `https://fridgemind-api.34-155-135-153.sslip.io/api/scan`. Le message contient :
 
 - un mode, `receipt` ou `products` ;
 - la photo JPEG réencodée, envoyée en Base64.
@@ -148,13 +148,13 @@ Rien n'est ajouté à l'inventaire tant que vous n'avez pas relu les suggestions
 
 ## Images de produits, en option
 
-Si vous appuyez sur **Generate photo** ou **Refresh photo** pour un aliment, FridgeMind envoie le nom du produit et sa catégorie en HTTPS à `https://fridgemind-api.34-155-135-153.sslip.io/api/product-image`. Le serveur les transmet à l'API d'images configurée, qui renvoie une illustration. FridgeMind n'enregistre cette illustration que sur votre appareil. Cette fonction n'est pas un scan : elle n'envoie pas une photo que vous auriez prise.
+Si vous appuyez sur **Generate photo** ou **Refresh photo** pour un aliment, Garde-Manger envoie le nom du produit et sa catégorie en HTTPS à `https://fridgemind-api.34-155-135-153.sslip.io/api/product-image`. Le serveur les transmet à l'API d'images configurée, qui renvoie une illustration. Garde-Manger n'enregistre cette illustration que sur votre appareil. Cette fonction n'est pas un scan : elle n'envoie pas une photo que vous auriez prise.
 
 ## Compte, publicité et vente de données
 
-- FridgeMind n'a pas de compte, de connexion, ni d'identifiant utilisateur.
-- FridgeMind n'affiche pas de publicité et n'inclut pas de kit publicitaire.
-- FridgeMind ne vend pas vos données et ne les partage pas à des fins publicitaires.
+- Garde-Manger n'a pas de compte, de connexion, ni d'identifiant utilisateur.
+- Garde-Manger n'affiche pas de publicité et n'inclut pas de kit publicitaire.
+- Garde-Manger ne vend pas vos données et ne les partage pas à des fins publicitaires.
 
 ## Rapports de plantage
 
@@ -168,7 +168,7 @@ Les dates de péremption sont celles que vous saisissez. Elles sont indicatives.
 
 ## Contact
 
-Les questions relatives à cette politique ou aux données envoyées par FridgeMind peuvent être adressées à `contact@seinely.com`, Pierre Quillet, sous le nom commercial Seinely, 25, boulevard de l'Yser, 76000 Rouen, France.
+Les questions relatives à cette politique ou aux données envoyées par Garde-Manger peuvent être adressées à `contact@seinely.com`, Pierre Quillet, sous le nom commercial Seinely, 25, boulevard de l'Yser, 76000 Rouen, France.
 
 ## Modifications
 

@@ -91,7 +91,7 @@ describe("HTTP guards", { concurrency: 1 }, () => {
       await withServer(async (base) => {
         const health = await fetch(`${base}/health`);
         assert.equal(health.status, 200);
-        assert.deepEqual(await health.json(), { status: "ok", service: "fridgemind-ai-api" });
+        assert.deepEqual(await health.json(), { status: "ok", service: "gardemanger-ai-api" });
 
         const recipes = await postJson(base, "/api/recipes", { body: {}, token: "ignored-when-unset" });
         assert.equal(recipes.status, 503);

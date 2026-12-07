@@ -70,7 +70,7 @@ jobs:
           FRIDGEMIND_TESTER_TOKEN: ${{ secrets.FRIDGEMIND_TESTER_TOKEN }}
         run: gradle --no-daemon assembleDebug testDebugUnitTest
 
-      - name: Smoke-test FridgeMind backend configuration
+      - name: Smoke-test Garde-Manger backend configuration
         if: github.event_name != 'pull_request'
         env:
           FRIDGEMIND_APP_TOKEN: ${{ secrets.FRIDGEMIND_APP_TOKEN }}

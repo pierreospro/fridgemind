@@ -1,3 +1,3 @@
 export default function handler(_req, res) {
-  res.status(200).json({ status: "ok", service: "fridgemind-ai-api" });
+  res.status(200).json({ status: "ok", service: "gardemanger-ai-api" });
 }

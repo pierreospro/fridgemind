@@ -1,4 +1,4 @@
-# Publier FridgeMind sur Google Play
+# Publier Garde-Manger sur Google Play
 
 Le type `release` active R8 (minify) et la réduction des ressources. La signature n’est ajoutée que si le keystore d’upload est fourni par des variables d’environnement ou des propriétés Gradle. Ne commitez jamais le keystore, ses mots de passe, ni le base64.
 
@@ -18,7 +18,7 @@ keytool -genkeypair -v \
   -validity 10000
 ```
 
-`keytool` demande le mot de passe du keystore et le nom distinctif. `CN=FridgeMind, O=FridgeMind, C=FR` suffit. Un keystore PKCS12 n’a qu’un mot de passe : `keytool` ignore un mot de passe de clé différent. Les secrets `FRIDGEMIND_KEYSTORE_PASSWORD` et `FRIDGEMIND_KEY_PASSWORD` doivent donc contenir ce même mot de passe. Conservez `fridgemind-upload.jks` et le mot de passe hors du dépôt : sans eux, les mises à jour Play signées avec cette clé d’upload ne pourront plus être publiées.
+`keytool` demande le mot de passe du keystore et le nom distinctif. `CN=Garde-Manger, O=Garde-Manger, C=FR` suffit. Un keystore PKCS12 n’a qu’un mot de passe : `keytool` ignore un mot de passe de clé différent. Les secrets `FRIDGEMIND_KEYSTORE_PASSWORD` et `FRIDGEMIND_KEY_PASSWORD` doivent donc contenir ce même mot de passe. Conservez `fridgemind-upload.jks` et le mot de passe hors du dépôt : sans eux, les mises à jour Play signées avec cette clé d’upload ne pourront plus être publiées.
 
 Exportez le certificat public, utile pour l’enregistrer dans la Play Console :
 
@@ -81,7 +81,7 @@ L’App Bundle signé est `app/build/outputs/bundle/release/app-release.aab`. Sa
 
 Play App Signing est obligatoire pour une nouvelle application.
 
-1. Créez l’application dans la [Play Console](https://play.google.com/console) avec l’identifiant `com.fridgemind.app`.
+1. Créez l’application dans la [Play Console](https://play.google.com/console) avec l’identifiant `com.gardemanger.app`.
 2. Ouvrez **Tester et publier** → **Intégrité de l’application** (signature d’application Play).
 3. Activez **Play App Signing**. Pour une app neuve, laissez Google générer et protéger la clé de signature de l’application. Vous ne la téléchargez pas et vous ne la mettez pas dans GitHub.
 4. Enregistrez la clé d’upload : importez `fridgemind-upload.pem`, ou téléversez le premier `.aab` signé avec `fridgemind-upload.jks`. Play retient le certificat d’upload à partir de ce bundle.
