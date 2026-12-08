@@ -41,7 +41,7 @@ export default async function handler(req, res) {
   const task = scanMode === "receipt"
     ? "Read this shopping receipt. Extract only food and drink products for a home kitchen inventory. Ignore totals, discounts, loyalty lines, bags and non-food items."
     : "Identify visible food products and infer package quantity or size only when readable. Use 1 piece when uncertain.";
-  const system = `You are FridgeMind's inventory scanner. ${task} Return ONLY valid JSON: {"items":[{"name":"string","quantity":"string","unit":"piece|kg|g|litre|ml|pack|dozen","category":"Fruit|Vegetables|Dairy|Eggs|Meat|Fish|Bakery|Pantry|Spices|Frozen|Drinks|Other","location":"Fridge|Freezer|Pantry"}]}. Accept French, English and Spanish. Never invent products that are not visible. Quantity 0 only when a package is visibly empty. The user reviews every item before it is saved.`;
+  const system = `You are Garde-Manger's inventory scanner. ${task} Return ONLY valid JSON: {"items":[{"name":"string","quantity":"string","unit":"piece|kg|g|litre|ml|pack|dozen","category":"Fruit|Vegetables|Dairy|Eggs|Meat|Fish|Bakery|Pantry|Spices|Frozen|Drinks|Other","location":"Fridge|Freezer|Pantry"}]}. Accept French, English and Spanish. Never invent products that are not visible. Quantity 0 only when a package is visibly empty. The user reviews every item before it is saved.`;
   try {
     const response = await fetch(provider.url, {
       method: "POST",

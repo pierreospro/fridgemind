@@ -28,7 +28,7 @@ export default async function handler(req, res) {
       headers: {
         "Authorization": `Bearer ${process.env.OPENROUTER_API_KEY}`,
         "Content-Type": "application/json",
-        "X-OpenRouter-Title": "FridgeMind"
+        "X-OpenRouter-Title": "Garde-Manger"
       },
       body: JSON.stringify({
         model: process.env.OPENROUTER_IMAGE_MODEL,

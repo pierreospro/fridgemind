@@ -84,15 +84,15 @@ val resolvedVersionCode = releaseSetting("VERSION_CODE")?.let { raw ->
 } ?: 1
 
 android {
-    namespace = "com.fridgemind.app"
+    namespace = "com.gardemanger.app"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.fridgemind.app"
+        applicationId = "com.gardemanger.app"
         minSdk = 26
         targetSdk = 36
         versionCode = resolvedVersionCode
-        versionName = "0.6.0"
+        versionName = "0.7.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "SENTRY_DSN", javaStringLiteral(sentryDsn))
         buildConfigField(
@@ -162,9 +162,9 @@ android {
 logger.lifecycle("Sentry crash reporting: ${if (sentryDsn.isEmpty()) "disabled (no DSN)" else "enabled"}")
 logger.lifecycle(
     if (releaseSigningConfigured) {
-        "FridgeMind: release signing configured (versionCode=$resolvedVersionCode)"
+        "Garde-Manger: release signing configured (versionCode=$resolvedVersionCode)"
     } else {
-        "FridgeMind: release signing not configured; release builds are unsigned (versionCode=$resolvedVersionCode)"
+        "Garde-Manger: release signing not configured; release builds are unsigned (versionCode=$resolvedVersionCode)"
     }
 )
 

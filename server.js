@@ -13,7 +13,7 @@ export function createApp() {
   app.set("trust proxy", hops > 0 ? hops : false);
   app.use(express.json({ limit: jsonBodyLimitBytes() }));
 
-  app.get("/health", (_req, res) => res.status(200).json({ status: "ok", service: "fridgemind-ai-api" }));
+  app.get("/health", (_req, res) => res.status(200).json({ status: "ok", service: "gardemanger-ai-api" }));
   app.all("/api/recipes", recipesHandler);
   app.all("/api/product-image", productImageHandler);
   app.all("/api/scan", scanHandler);
@@ -33,7 +33,7 @@ if (isDirectRun()) {
   logGuardConfig();
   const port = Number(process.env.PORT || 10000);
   app.listen(port, "0.0.0.0", () => {
-    console.log(`FridgeMind AI API listening on port ${port}`);
+    console.log(`Garde-Manger AI API listening on port ${port}`);
   });
 }
 

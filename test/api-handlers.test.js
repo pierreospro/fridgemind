@@ -134,7 +134,7 @@ describe("GET /health (Vercel serverless entry)", () => {
     forbidFetch(t);
     const res = await call(healthHandler, { method: "GET" });
     assert.equal(res.statusCode, 200);
-    assert.deepEqual(res.payload, { status: "ok", service: "fridgemind-ai-api" });
+    assert.deepEqual(res.payload, { status: "ok", service: "gardemanger-ai-api" });
   });
 });
 

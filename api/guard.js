@@ -134,7 +134,7 @@ export function rejectIfUnauthenticated(req, res) {
   const provided = headerValue(req, "X-FridgeMind-Token").trim();
   if (!safeEqual(provided, expected)) {
     res.status(401).json({
-      error: "FridgeMind couldn't verify this request. Please update the app and try again.",
+      error: "Garde-Manger couldn't verify this request. Please update the app and try again.",
       code: "unauthorized"
     });
     return true;
@@ -332,6 +332,6 @@ export function logGuardConfig() {
     console.warn("FRIDGEMIND_APP_TOKEN is not set. AI routes are accepting requests without an app token. Rate limits still apply.");
   }
   console.log(
-    `FridgeMind AI guards: recipes ${recipes.max}/${recipes.windowMs}ms, scans ${scans.max}/${scans.windowMs}ms, images ${images.max}/${images.windowMs}ms, json limit ${jsonBodyLimitBytes()} bytes`
+    `Garde-Manger AI guards: recipes ${recipes.max}/${recipes.windowMs}ms, scans ${scans.max}/${scans.windowMs}ms, images ${images.max}/${images.windowMs}ms, json limit ${jsonBodyLimitBytes()} bytes`
   );
 }

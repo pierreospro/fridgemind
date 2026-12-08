@@ -1,6 +1,6 @@
-# FridgeMind — Android
+# Garde-Manger — Android
 
-FridgeMind is a native Android app to help people track food at home, reduce waste, manage expiry dates, maintain a shopping list, and discover recipes from ingredients they already have.
+Garde-Manger is a native Android app to help people track food at home, reduce waste, manage expiry dates, maintain a shopping list, and discover recipes from ingredients they already have.
 
 ## Product principles
 - Native Android: Kotlin + Jetpack Compose + Material 3
@@ -10,8 +10,18 @@ FridgeMind is a native Android app to help people track food at home, reduce was
 - Hosted AI recipes through a backend proxy; never ship provider API keys in the APK
 - Free at launch; premium capabilities may be introduced later
 
-## Current status (0.6.0)
-The app is feature-complete for the MVP: persistent inventory with expiry tracking (Room, migrations tested to schema v7), shopping list with a catalog picker, optional quantities, dedup and clear-checked, receipt and product photo scanning (user reviews every suggestion before it lands), AI recipe generation with favorites, daily expiry reminder notifications via WorkManager, and bilingual English/French copy. A debug APK is published on the Pages site; CI runs unit tests, API tests, debug and release builds on every push.
+## Current status (0.7.0)
+MVP plus dark mode (system night switch), an in-app language switch (auto /
+English / French), inventory location chips, quick-expiry chips (+3 days / +1
+week / +1 month), a bulk "add missing" button for out-of-stock items, and a
+recipe detail action that pushes missing ingredients to the shopping list with
+dedupe. Persistent inventory with expiry tracking (Room, migrations tested to
+schema v7), shopping list with a catalog picker, optional quantities, dedup and
+clear-checked, receipt and product photo scanning (user reviews every suggestion
+before it lands), AI recipe generation with favorites, daily expiry reminder
+notifications via WorkManager, and bilingual English/French copy. A debug APK is
+published on the Pages site; CI runs unit tests, API tests, debug and release
+builds on every push.
 
 The AI features need the API below to be running and configured. Without it, the app shows a clear error on the Recipes and Scan tabs; inventory, shopping list and favorites keep working fully offline.
 
@@ -56,7 +66,7 @@ The Sentry Gradle plugin is not applied. Uploading ProGuard mapping files would 
 Firebase Crashlytics is an alternative. It needs a Firebase project and a `google-services.json` on the build machine. Do not commit that file if you treat the Firebase config as private, and it is a heavier setup than a DSN injected at build time. This project uses Sentry so the app still compiles and runs with crash reporting off when no DSN is present.
 
 ## AI stack and the check script
-Provider priority in the API: **Groq** (when `GROQ_API_KEY` is set), then FreeLLMAPI, then OpenRouter. The phone only ever talks to the FridgeMind API; provider keys stay server-side.
+Provider priority in the API: **Groq** (when `GROQ_API_KEY` is set), then FreeLLMAPI, then OpenRouter. The phone only ever talks to the Garde-Manger API; provider keys stay server-side.
 
 Groq is the simplest path: a hosted OpenAI-compatible API, one key from https://console.groq.com/keys, nothing to install. The built-in default for both recipes and vision scanning is `qwen/qwen3.8-27b`, verified 2026-12-02 against a live key (JSON mode and image inputs confirmed). Override with `GROQ_RECIPE_MODEL` / `GROQ_VISION_MODEL`.
 
