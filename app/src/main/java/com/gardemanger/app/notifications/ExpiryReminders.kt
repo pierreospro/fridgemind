@@ -82,6 +82,7 @@ internal object ExpiryReminders {
             PackageManager.PERMISSION_GRANTED
     }
 
+    @Suppress("MissingPermission")
     internal fun post(context: Context, count: Int) {
         if (!canPostNotifications(context)) return
         val french = usesFrenchLocale()
